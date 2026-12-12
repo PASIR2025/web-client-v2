@@ -1,5 +1,7 @@
 /* SimuPLC V16 - Service Worker offline-first. */
 const CACHE_NAME = 'simuplc-web-v28-android-update-fix';
+// Control 3.8. Actualizar el marco y el editor juntos en la caché de esta plataforma.
+const CONTROL_SHELL = ['./', './index.html', './control.html', './control.html?v=25.12-project-stability'];
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -79,7 +81,11 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
-      Promise.allSettled(APP_SHELL.map((url) => cache.add(new Request(url, {cache:'reload'}))))
+      Promise.all([
+        cache.addAll(CONTROL_SHELL.map(url => new Request(url, {cache:'reload'}))),
+        Promise.allSettled(APP_SHELL.filter(url => !CONTROL_SHELL.includes(url))
+          .map(url => cache.add(new Request(url, {cache:'reload'}))))
+      ])
     )
   );
 });
