@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="es" class="simuplc-booting"><head>
+<html data-theme-editor="fbd" lang="es" class="simuplc-booting"><head>
 <script>window.__SIMUPLC_MCU_CONTROLLER_ACTIVE__ = true;</script><meta content="text/html; charset=utf-8" http-equiv="Content-Type"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>SimuPLC Lab — TON / TOFF</title>
@@ -2172,7 +2172,7 @@ html.theme-dark .node.has-signal::after {
     flex-wrap: wrap;
   }
 
-  #topbar button:not(#themeBtnTwo),
+  #topbar button,
   #burger {
     height: 38px !important;
     min-width: 38px !important;
@@ -2187,7 +2187,7 @@ html.theme-dark .node.has-signal::after {
   }
 
   /* Ocultar SVG internos para que no se dupliquen iconos */
-  #topbar button:not(#themeBtnTwo) svg {
+  #topbar button svg {
     display: none !important;
   }
 
@@ -3643,6 +3643,9 @@ body.mode-control #editorSelectBtn{display:none!important}
 </style>
 <style>/* Los avisos de tema no deben bloquear los menús de Control. */
 #themeToast{pointer-events:none!important}</style>
+<link rel="stylesheet" href="./assets/css/editor-themes.css">
+<script src="./assets/js/shared/branch-routes.js"></script>
+<script defer src="./assets/js/core/editor-themes.js"></script>
 </head>
 <body>
 <div id="simuplcBootScreen" aria-label="Cargando SimuPLC">
@@ -3786,9 +3789,6 @@ body.mode-control #editorSelectBtn{display:none!important}
 <button id="btnExportUnified" title="Exportar proyecto FBD/Ladder/CONTROL/HMI">📤 Exportar</button>
 <button id="btnPdfActive" title="Exportar el editor actual a PDF">PDF</button>
 <button id="btnImportUnified" title="Importar proyecto FBD/Ladder/CONTROL/HMI">📥 Importar</button>
-<button id="themeBtnTwo" title="Tema: Original" aria-label="Tema: Original"
-  style="width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
-         font-size:16px;border:1px solid #777;background:#fff;cursor:pointer;margin-left:6px">🎨</button>
 <div id="spacer"></div>
 <button data-editor-source="1" style="display:none!important;visibility:hidden!important" id="modeFBDBtn" class="active-mode topbar-icon-btn simuplc-special-btn" title="Editor FBD" aria-label="Editor FBD">
   <svg class="simuplc-special-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="6" height="5" rx="1" fill="none"/><rect x="14.5" y="4.5" width="6" height="5" rx="1" fill="none"/><rect x="9" y="14.5" width="6" height="5" rx="1" fill="none"/><path d="M9.5 7h5M6.5 9.5v2.5H12M17.5 9.5V12H12M12 12v2.5" fill="none"/></svg><span class="simuplc-special-label">FBD</span>
@@ -4744,100 +4744,7 @@ workspace.addEventListener('touchend', e=>{
   if(!still) touchPan.active=false; enableWireHits();
 });
 
-/* DnD + selección paleta */
-components.forEach(comp=>{
-  comp.addEventListener("dragstart", e=>{
-    const t = String(comp.dataset.type||"").toLowerCase();
-    const full = (typeof isFullDevice==="function") ? isFullDevice() : (localStorage.getItem("logicsoft_full_v1")==="1");
-    const isPrem = (typeof PRO_TYPES!=="undefined") ? PRO_TYPES.includes(t) : (comp.dataset.premium==="1");
-    if(isPrem && !full){
-      e.preventDefault();
-      comp.classList.add("shake-premium");
-      setTimeout(()=>comp.classList.remove("shake-premium"),300);
-      return;
-    }
-
-    e.dataTransfer.setData("application/x-simupasir", comp.dataset.type);
-    e.dataTransfer.setData("text/plain", comp.dataset.type);
-    e.dataTransfer.effectAllowed='copy';
-  });
-  // Drag de biblioteca (paridad con móvil): arrastra y suelta para insertar
-  comp.addEventListener("pointerdown", (e)=>{
-    
-      window.__libGestureActive = true;
-      window.__libGestureCreated = false;
-      window.__libGesturePointerId = e.pointerId;
-if(e.button!==0) return;
-    const t = String(comp.dataset.type||"").toLowerCase();
-    const full = (typeof isFullDevice==="function") ? isFullDevice() : (localStorage.getItem("logicsoft_full_v1")==="1");
-    const isPrem = (typeof PRO_TYPES!=="undefined") ? PRO_TYPES.includes(t) : (comp.dataset.premium==="1");
-    if(isPrem && !full){
-      comp.classList.add("shake-premium");
-      setTimeout(()=>comp.classList.remove("shake-premium"),300);
-      return;
-    }
-
-    const startX=e.clientX, startY=e.clientY;
-    let moved=false;
-
-    const ghost=document.createElement("div");
-    ghost.className="drag-ghost";
-    ghost.textContent=(comp.textContent||"").trim();
-    ghost.style.left=startX+"px";
-    ghost.style.top=startY+"px";
-    document.body.appendChild(ghost);
-    document.body.classList.add("dragging-lib");
-
-    const onMove=(ev)=>{
-      const dx=ev.clientX-startX, dy=ev.clientY-startY;
-      if(!moved && Math.hypot(dx,dy)>6) moved=true;
-      ghost.style.left=ev.clientX+"px";
-      ghost.style.top=ev.clientY+"px";
-      ev.preventDefault();
-    };
-
-    const onUp=(ev)=>{
-      window.removeEventListener("pointermove", onMove);
-      document.body.classList.remove("dragging-lib");
-      ghost.remove();
-
-      if(moved){
-        // Evita que el click siguiente active el modo "click para colocar"
-        comp.__skipClick=true;
-        setTimeout(()=>{comp.__skipClick=false;},0);
-
-        if(!simulation){
-          const el=document.elementFromPoint(ev.clientX, ev.clientY);
-          const overCanvas = el && (el===canvas || (el.closest && el.closest("#canvas")));
-          if(overCanvas){
-            const pos=clientToWorkspace(ev.clientX, ev.clientY);
-            createNode(comp.dataset.type, pos.x, pos.y);
-          }
-        }
-      }
-    };
-
-    window.addEventListener("pointermove", onMove, {passive:false});
-    window.addEventListener("pointerup", onUp, {once:true});
-    window.addEventListener("pointercancel", onUp, {once:true});
-    window.addEventListener("pointercancel", onUp, {once:true});
-    e.preventDefault();
-  }, {passive:false});
-
-  comp.addEventListener("click", ()=>{ if(comp.__skipClick){return;} 
-    const t = String(comp.dataset.type||"").toLowerCase();
-    const full = (typeof isFullDevice==="function") ? isFullDevice() : (localStorage.getItem("logicsoft_full_v1")==="1");
-    const isPrem = (typeof PRO_TYPES!=="undefined") ? PRO_TYPES.includes(t) : (comp.dataset.premium==="1");
-    if(isPrem && !full){
-      comp.classList.add("shake-premium");
-      setTimeout(()=>comp.classList.remove("shake-premium"),300);
-      return;
-    }
-    currentToPlace = null; // Solo insertar arrastrando
-    components.forEach(c=>c.classList.remove('selected'));
-    comp.classList.add('selected');
-  });
-});
+/* Library gestures are handled by SimuPLCFBDTapPlacement. */
 canvas.addEventListener("dragover", e=>{ e.preventDefault(); e.dataTransfer.dropEffect='copy'; });
 canvas.addEventListener("drop", e=>{
   e.preventDefault(); if(simulation) return;
@@ -5165,7 +5072,7 @@ function _createNodeImpl(type,x,y){
     }
   });
 
-  updateConnections();
+  // Inserting an unconnected block does not move existing terminals.
 }
 
 function normalizeMemoryNode(node){
@@ -5358,7 +5265,11 @@ function attachDragToTag(branch){
   const tag = branch.tagEl;
   let dragging=false, sx=0, sy=0, ox=0, oy=0;
   const start=(ev)=>{
+    if(simulation || (ev.type==='mousedown' && ev.button!==0))return;
     ev.stopPropagation();
+    clearSelection();
+    selectTag(tag);
+    selectedBranch=branch;
     dragging=true;
     const pt=(ev.touches? ev.touches[0]:ev);
     const wp=clientToWorkspace(pt.clientX, pt.clientY);
@@ -5367,13 +5278,13 @@ function attachDragToTag(branch){
     document.addEventListener('mouseup',end);
     document.addEventListener('touchmove',move,{passive:false});
     document.addEventListener('touchend',end,{passive:true});
+    document.addEventListener('touchcancel',end);
   };
   const move=(ev)=>{
     if(!dragging) return;
     const pt=(ev.touches? ev.touches[0]:ev);
     const wp=clientToWorkspace(pt.clientX, pt.clientY);
-    branch.tx = ox + (wp.x - sx);
-    branch.ty = oy + (wp.y - sy);
+    FBDLabels.snap(branch,ox+wp.x-sx,oy+wp.y-sy);
     renderBranch(branch);
     ev.preventDefault?.();
   };
@@ -5383,7 +5294,9 @@ function attachDragToTag(branch){
     document.removeEventListener('mouseup',end);
     document.removeEventListener('touchmove',move);
     document.removeEventListener('touchend',end);
+    document.removeEventListener('touchcancel',end);
   };
+  tag.addEventListener('contextmenu',e=>e.preventDefault());
   tag.addEventListener('mousedown', start);
   tag.addEventListener('touchstart', start, {passive:false});
   tag.addEventListener('click', (e)=>{ e.stopPropagation(); selectTag(tag); });
@@ -5417,6 +5330,7 @@ function createBranch({fromHub, hub, fromPin, pinEl, text}){
   path.addEventListener('touchstart', onLP, {passive:false});
   hit .addEventListener('mousedown', onLP);
   hit .addEventListener('touchstart', onLP, {passive:false});
+  FBDLabels.place(branch);
   attachDragToTag(branch);
   renderBranch(branch);
   const onSel=(e)=>{ e.stopPropagation(); selectedBranch=branch; selectTag(tag); };
@@ -5425,6 +5339,7 @@ function createBranch({fromHub, hub, fromPin, pinEl, text}){
   return branch;
 }
 function renderBranch(branch){
+  if(!branch.fromHub) return FBDLabels.render(branch);
   const sx = branch.fromHub ? branch.hub.x : terminalEdge(branch.pinEl).x;
   const sy = branch.fromHub ? branch.hub.y : terminalEdge(branch.pinEl).y;
   const ex = branch.tx, ey = branch.ty;
@@ -5524,8 +5439,8 @@ document.addEventListener('click', (e)=>{
 });
 
 /* ===== Señal visual ===== */
-function applySignalStyles(conn, val){
-  const srcNode = nodes.find(n=>n && (Array.isArray(n.outputs)&&n.outputs.length?n.outputs:(n.output?[n.output]:[])).includes(conn.from));
+function applySignalStyles(conn, val, source){
+  const srcNode = source || nodes.find(n=>n && (Array.isArray(n.outputs)&&n.outputs.length?n.outputs:(n.output?[n.output]:[])).includes(conn.from));
   const analog = !!(srcNode && window.SimuPLCFBDAnalog && window.SimuPLCFBDAnalog.isAnalogSource(srcNode));
   const on = analog ? !!simulation : (val===1);
   try{
@@ -5580,23 +5495,24 @@ function renderConnection(conn){
   path.setAttribute("d",d); path.setAttribute("class","wire-path");
   if(conn.selected) path.classList.add('selected');
   const val=getSourceNodeValue(conn);
-  const onSelect=(ev)=>{ ev.stopPropagation(); if(simulation) return; selectConnection(conn); };
-  hit.addEventListener('click',onSelect);
-  hit.addEventListener('touchstart',onSelect,{passive:true});
-  hit.addEventListener('contextmenu',(ev)=>{ ev.preventDefault(); ev.stopPropagation(); });
   function onPathDown(ev){
-    if(simulation) return;
-    if(ev.type==='mousedown' && ev.button!==0) return;
+    if(simulation || ev.button!==0 || !ev.isPrimary) return;
     ev.stopPropagation();
-    if (ev.cancelable) ev.preventDefault();
+    ev.preventDefault();
+    if(pendingInput){
+      window.FBDRoutes?.connectInput(conn,pendingInput,ev);
+      return;
+    }
     selectConnection(conn);
+    window.FBDRoutes?.startDrag(conn,ev);
   }
-  path.addEventListener('mousedown',onPathDown);
-  path.addEventListener('touchstart',onPathDown,{passive:false});
-  hit .addEventListener('mousedown',onPathDown);
-  hit .addEventListener('touchstart',onPathDown,{passive:false});
+  for(const target of [hit,path]){
+    target.addEventListener('pointerdown',onPathDown);
+    target.addEventListener('contextmenu',ev=>ev.preventDefault());
+  }
   wiresSVG.appendChild(hit); wiresSVG.appendChild(path);
   conn.hit=hit; conn.path=path;
+  window.FBDRoutes?.bind(conn,s,e);
   applySignalStyles(conn, val);
   if(conn.selected && !simulation){
     conn.handles=[];
@@ -5607,7 +5523,7 @@ function renderConnection(conn){
       const c=document.createElementNS("http://www.w3.org/2000/svg","circle");
       c.setAttribute('cx',b.x); c.setAttribute('cy',b.y); c.setAttribute('r',11); c.setAttribute('class','bend-handle');
       g.appendChild(hitC); g.appendChild(c); wiresSVG.appendChild(g);
-      conn.handles.push(c);
+      conn.handles.push(g);
       const start=(ev)=>{ 
         if(simulation) return; 
         // Si la conexión ya no existe en el arreglo lógico, no hacer nada (evita que reviva un cable borrado)
@@ -6151,6 +6067,7 @@ console.log("SIMUPASIR listo: biblioteca en menú, guardar/importar JSON con nom
       if(!document.body || !document.body.classList.contains('mode-fbd')) return;
       e.preventDefault();
       e.stopImmediatePropagation();
+      if(window.FBDGroups?.remove()) return;
       __delDbg('keydown ' + e.key);
       try {
         var documentationApi=window.SimuPLCFbdDocumentation;
@@ -6901,100 +6818,27 @@ if (typeof removeConnectionById !== 'function') {
     currentConn = null;
   }
 
-  // Acciones
-  if (btnTagDelete){
-    btnTagDelete.addEventListener('click', function(){
-      try{
-        if (currentConn) {  try{    if (typeof removeConnection === 'function'){ removeConnection(currentConn); }    else {      try { deleteLabelByConn(currentConn); } catch(e){}      try { if(currentConn.path) currentConn.path.remove(); } catch(e){}      try { if(currentConn.hit)  currentConn.hit.remove(); } catch(e){}      try { if(Array.isArray(window.connections)){ const i=connections.indexOf(currentConn); if(i>=0) connections.splice(i,1);} } catch(e){}    }    try { if (typeof updateConnections==='function') updateConnections(); } catch(e){}    try { if (typeof purgeOrphanSVG==='function') purgeOrphanSVG(); } catch(e){}  } catch(e) { console.warn('Eliminar etiqueta+wire error', e); }}}finally{
-        hideTagMenu();
-      }
-    });
+  function applyTagAction(action){
+    const conn=currentConn;
+    hideTagMenu();
+    if(simulation || !connections.includes(conn) || conn.mode!=='label') return;
+    clearSelection();
+    action(conn);
   }
-  if (btnTagRevert){
-    btnTagRevert.addEventListener('click', function(){
-      try{
-        if (currentConn) revertLabelToCable(currentConn);
-      }finally{
-        hideTagMenu();
-      }
-    });
-  }
+  btnTagDelete.addEventListener('click',()=>applyTagAction(removeConnection));
+  btnTagRevert.addEventListener('click',()=>applyTagAction(revertLabelToCable));
 
-  // Long-press y right-click sobre .conn-tag
-  function enhanceOneTag(tag){
-    if (!tag || tag.__ctxEnhanced) return;
-    tag.__ctxEnhanced = true;
-
-    // Right click (desktop)
-    tag.addEventListener('contextmenu', function(e){
-      e.preventDefault();
-      showTagMenuAt(e.clientX, e.clientY, tag);
-    });
-
-    // Long-press (touch / mouse)
-    var lpTimer = null;
-    var startEv = null;
-    function clearLP(){
-      if (lpTimer){ clearTimeout(lpTimer); lpTimer = null; }
-    }
-    function onDown(ev){
-      startEv = ev.touches ? ev.touches[0] : ev;
-      clearLP();
-      lpTimer = setTimeout(function(){
-        var x = startEv.clientX, y = startEv.clientY;
-        showTagMenuAt(x, y, tag);
-      }, 600);
-    }
-    function onUpCancel(){
-      clearLP();
-    }
-    tag.addEventListener('mousedown', onDown);
-    tag.addEventListener('mouseup', onUpCancel);
-    tag.addEventListener('mouseleave', onUpCancel);
-    tag.addEventListener('touchstart', onDown, {passive:true});
-    tag.addEventListener('touchend', onUpCancel);
-    tag.addEventListener('touchcancel', onUpCancel);
-  }
-
-  function enhanceAllTags(){
-    try{
-      var tags = document.querySelectorAll('.conn-tag');
-      for (var i=0;i<tags.length;i++) enhanceOneTag(tags[i]);
-    }catch(e){}
-  }
-
-  // Enhance existentes al cargar
-  enhanceAllTags();
-
-  // Hook para nuevas etiquetas creadas: envolver createBranch y convertWireToLabel si existen
-  try {
-    if (typeof createBranch === 'function'){
-      var __createBranch = createBranch;
-      window.createBranch = function(args){
-        var br = __createBranch(args);
-        try { if (br && br.tagEl) enhanceOneTag(br.tagEl); } catch(e){}
-        return br;
-      };
-    }
-  } catch(e){}
-  try {
-    if (typeof convertWireToLabel === 'function'){
-      var __convert = convertWireToLabel;
-      window.convertWireToLabel = function(conn){
-        var r = __convert(conn);
-        try {
-          if (conn && conn.srcBranch && conn.srcBranch.tagEl) enhanceOneTag(conn.srcBranch.tagEl);
-          if (conn && conn.dstBranch && conn.dstBranch.tagEl) enhanceOneTag(conn.dstBranch.tagEl);
-        } catch(e){}
-        return r;
-      };
-    }
-  } catch(e){}
-
-  // Por si tus rutinas limpian/actualizan conexiones, re-intentar
-  window.addEventListener('connection-added', enhanceAllTags);
-  window.addEventListener('connection-removed', enhanceAllTags);
-  window.addEventListener('connections-updated', enhanceAllTags);
+  // The edit button owns tag actions. Holding a tag only selects or moves it.
+  window.addEventListener('click',function(e){
+    if(!document.body.classList.contains('mode-fbd') || simulation ||
+       !selectedTag?.isConnected || !e.target.closest('#btnEdit')) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const rect=document.getElementById('btnEdit').getBoundingClientRect();
+    showTagMenuAt(rect.left,rect.bottom+5,selectedTag);
+    tagMenu.style.left=Math.max(4,Math.min(rect.left,innerWidth-tagMenu.offsetWidth-4))+'px';
+  },true);
+  window.addEventListener('simuplc-editor-mode-changed',hideTagMenu);
 })();
 </script>
 
@@ -7644,189 +7488,6 @@ document.addEventListener('DOMContentLoaded', ()=>{
 })();
 </script>
 
-<!-- === Assistant Patch v3.2: True T-junction nodes (Manhattan-aware) === -->
-<style>
-.junction-dot{ fill:#000; stroke:#000; stroke-width:3 }
-
-</style>
-<script>
-(function(){
-  if (window.__junctionsV32) return;
-  window.__junctionsV32 = true;
-
-  const wiresSVG = document.getElementById('wires');
-  if (!wiresSVG) return;
-
-  const TOL = 2.5;
-  const near = (a,b,t=TOL)=>Math.abs(a-b)<=t;
-  const nearPt = (A,B)=>A&&B&&near(A.x,B.x)&&near(A.y,B.y);
-
-  // Layer for dots
-  let layer = wiresSVG.querySelector('g[data-layer="junctions"]');
-  if (!layer){
-    layer = document.createElementNS("http://www.w3.org/2000/svg","g");
-    layer.setAttribute("data-layer","junctions");
-    wiresSVG.appendChild(layer);
-  }
-
-  const dots = new Map();
-  const keyFor = (x,y)=>Math.round(x)+'|'+Math.round(y);
-  function placeDot(x,y){
-    const k = keyFor(x,y);
-    let c = dots.get(k);
-    if (!c){
-      c = document.createElementNS("http://www.w3.org/2000/svg","circle");
-      c.setAttribute('r', 10);
-      c.setAttribute('class','junction-dot');
-      layer.appendChild(c);
-      dots.set(k,c);
-    }
-    c.setAttribute('cx', x); c.setAttribute('cy', y);
-    return c;
-  }
-  function clearDots(){ for (const c of dots.values()) c.remove(); dots.clear(); }
-
-  function getWirePaths(){ return Array.from(wiresSVG.querySelectorAll('path.wire-path')); }
-
-  // Parse "M/L" polyline points
-  function parseVerts(pathEl){
-    try{
-      const d = pathEl.getAttribute('d') || '';
-      const nums = d.replace(/[MLZmlz]/g,' ').trim().split(/[\s,]+/).map(Number).filter(n=>!Number.isNaN(n));
-      const v = [];
-      for (let i=0;i+1<nums.length;i+=2) v.push({x:nums[i], y:nums[i+1]});
-      if (!v.length){
-        const len = pathEl.getTotalLength();
-        const p0 = pathEl.getPointAtLength(0), p1 = pathEl.getPointAtLength(len);
-        v.push({x:p0.x,y:p0.y},{x:p1.x,y:p1.y});
-      }
-      return v;
-    }catch(_){ return []; }
-  }
-
-  function onSeg(pt,a,b){
-    // axis-aligned check: pt on segment ab with tolerance
-    if (near(a.x,b.x)){ // vertical
-      if (!near(pt.x,a.x)) return false;
-      const miny = Math.min(a.y,b.y)-TOL, maxy = Math.max(a.y,b.y)+TOL;
-      return pt.y>=miny && pt.y<=maxy;
-    }else if (near(a.y,b.y)){ // horizontal
-      if (!near(pt.y,a.y)) return false;
-      const minx = Math.min(a.x,b.x)-TOL, maxx = Math.max(a.x,b.x)+TOL;
-      return pt.x>=minx && pt.x<=maxx;
-    }
-    return false;
-  }
-  function pointOnPolyline(pt, poly){
-    for (let i=0;i+1<poly.length;i++){
-      if (onSeg(pt, poly[i], poly[i+1])) return true;
-    }
-    return false;
-  }
-  function segIntersect(a1,a2,b1,b2){
-    // axis-aligned segment intersection with tolerance
-    // horizontal vs vertical only expected
-    const horiz = near(a1.y,a2.y) ? [a1,a2] : (near(b1.y,b2.y) ? [b1,b2] : null);
-    const vert  = near(a1.x,a2.x) ? [a1,a2] : (near(b1.x,b2.x) ? [b1,b2] : null);
-    if (!horiz || !vert) return null;
-    const y = horiz[0].y, x = vert[0].x;
-    const minx = Math.min(horiz[0].x,horiz[1].x)-TOL, maxx = Math.max(horiz[0].x,horiz[1].x)+TOL;
-    const miny = Math.min(vert[0].y,vert[1].y)-TOL, maxy = Math.max(vert[0].y,vert[1].y)+TOL;
-    if (x>=minx && x<=maxx && y>=miny && y<=maxy) return {x,y};
-    return null;
-  }
-  function polylineIntersectPoint(polyA, polyB){
-    for (let i=0;i+1<polyA.length;i++){
-      for (let j=0;j+1<polyB.length;j++){
-        const p = segIntersect(polyA[i], polyA[i+1], polyB[j], polyB[j+1]);
-        if (p) return p;
-      }
-    }
-    return null;
-  }
-
-  function groupByStart(paths){
-    const groups=[]; const used=new Set();
-    for (let i=0;i<paths.length;i++){
-      if (used.has(i)) continue;
-      const vi = parseVerts(paths[i]); if (!vi.length) continue;
-      const s = vi[0];
-      const g=[{el:paths[i], verts:vi}]; used.add(i);
-      for (let j=i+1;j<paths.length;j++){
-        if (used.has(j)) continue;
-        const vj = parseVerts(paths[j]); if (!vj.length) continue;
-        if (nearPt(s, vj[0])){ g.push({el:paths[j], verts:vj}); used.add(j); }
-      }
-      groups.push(g);
-    }
-    return groups;
-  }
-
-  function lastCommonVertex(A,B){
-    const n = Math.min(A.length,B.length);
-    let last = A[0];
-    for (let i=0;i<n;i++){
-      if (nearPt(A[i],B[i])) last = A[i]; else break;
-    }
-    return last;
-  }
-
-  let raf=0, obs=null;
-  function refresh(){
-    if (obs) obs.disconnect();
-    try{
-      clearDots();
-      const paths = getWirePaths();
-      if (!paths.length) return;
-      const groups = groupByStart(paths);
-      for (const g of groups){
-        if (g.length < 2) continue;
-        const ref = g[0];
-        for (let k=1;k<g.length;k++){
-          const A = ref.verts, B = g[k].verts;
-          // 1) Prefer the first corner of B if it lies on A (true T at branch)
-          const cornerB = B[1];
-          if (cornerB && pointOnPolyline(cornerB, A)){ placeDot(cornerB.x, cornerB.y); continue; }
-          // 2) Or the first corner of A if it lies on B
-          const cornerA = A[1];
-          if (cornerA && pointOnPolyline(cornerA, B)){ placeDot(cornerA.x, cornerA.y); continue; }
-          // 3) Else compute any intersection between polylines
-          const X = polylineIntersectPoint(A,B);
-          if (X){ placeDot(X.x, X.y); continue; }
-          // 4) Fallback to last common vertex (may be start if nothing else matches)
-          const L = lastCommonVertex(A,B);
-          if (L) placeDot(L.x, L.y);
-        }
-      }
-    }finally{
-      if (initObserver) initObserver();
-    }
-  }
-  function schedule(){ if (!raf) raf = requestAnimationFrame(()=>{ raf=0; refresh(); }); }
-
-  function initObserver(){
-    try{
-      obs = new MutationObserver((muts)=>{
-        const relevant = muts.some(m=> (m.type==='childList' && (m.addedNodes.length||m.removedNodes.length)) || (m.type==='attributes' && m.attributeName==='d'));
-        if (relevant) schedule();
-      });
-      obs.observe(wiresSVG, {subtree:true, childList:true, attributes:true, attributeFilter:['d']});
-    }catch(_){}
-  }
-
-  const _update = window.updateConnections;
-  window.updateConnections = function(){
-    if (typeof _update==='function') _update.apply(this, arguments);
-    schedule();
-  };
-
-  window.addEventListener('resize', schedule);
-  window.addEventListener('DOMContentLoaded', schedule);
-  initObserver();
-  schedule();
-})();
-</script>
-
 <script id="input-modes-logic">
 (function(){
   'use strict';
@@ -8103,30 +7764,8 @@ document.addEventListener('DOMContentLoaded', ()=>{
 })();
 </script>
 
-<script id="logicsoft-two-themes-controller">
+<script id="arduino-codegen-compact">
 (function(){
-  var KEY = 'logicsoft.theme.two';        // 'original' | 'logosoft'
-  var root = document.documentElement;
-
-  function apply(name){
-    // Original: sin clase; LOGOSOFT: agrega la clase
-    if(name === 'logosoft'){
-      root.classList.add('theme-logosoft');
-    } else {
-      root.classList.remove('theme-logosoft');
-      name = 'original';
-    }
-    try{ localStorage.setItem(KEY, name); }catch(e){}
-    var btn = document.getElementById('themeBtnTwo');
-    if(btn){
-      btn.title = 'Tema: ' + (name === 'logosoft' ? 'LOGOSOFT' : 'Original');
-      btn.setAttribute('aria-label', btn.title);
-      btn.textContent = (name === 'logosoft' ? '🧁' : '🎨'); // icono distinto para feedback
-    }
-  }
-
-  function next(curr){ return (curr === 'logosoft') ? 'original' : 'logosoft'; }
-
   // ---- Arduino codegen: Compact vs PLC (auto) ----
   function __arduinoAsciiSanitize(s){
     if(!s) return '';
@@ -8638,85 +8277,10 @@ document.addEventListener('DOMContentLoaded', ()=>{
   window.generateArduinoSketchCompact = generateArduinoSketchCompact;
   if (typeof generateArduinoSketchFull === "function") window.generateArduinoSketchFull = generateArduinoSketchFull;
 
-  // Init
-  var saved = 'original';
-  try{ saved = localStorage.getItem(KEY) || 'original'; }catch(e){}
-  apply(saved);
-
-  // Button
-  var btn = document.getElementById('themeBtnTwo');
-  if(btn){
-    btn.addEventListener('click', function(){
-      var now = next(localStorage.getItem(KEY) || 'original');
-      apply(now);
-      btn.animate([{transform:'scale(1)'},{transform:'scale(.9)'},{transform:'scale(1)'}], {duration:160});
-    }, {passive:true});
-  }
-
-  // Helpers globales (opcional)
-  window.__setTwoTheme = function(name){ apply(name); };
-  window.__toggleTwoTheme = function(){ var now = next(localStorage.getItem(KEY)||'original'); apply(now); return now; };
 })();
 </script>
 
-<script id="theme-rotator-fixed">
-document.addEventListener('DOMContentLoaded', function(){
-  const KEY = 'logicsoft:theme';
-  const html = document.documentElement;
-  const btn = document.getElementById('themeBtnTwo');
-  if(!btn){ console.warn('[theme] No se encontró #themeBtnTwo'); return; }
 
-  const THEMES = ['original','logosoft','dark'];
-  function apply(theme){
-    html.classList.remove('theme-logosoft','theme-dark');
-    if(theme === 'logosoft') html.classList.add('theme-logosoft');
-    if(theme === 'dark') html.classList.add('theme-dark');
-    localStorage.setItem(KEY, theme);
-    const label = (theme === 'original' ? 'Original' : (theme === 'logosoft' ? 'LOGOSOFT' : 'Oscuro'));
-    btn.title = 'Tema: ' + label;
-    btn.setAttribute('aria-label', btn.title);
-    // breve feedback visual
-    try{
-      let toast = document.getElementById('themeToast');
-      if(!toast){
-        toast = document.createElement('div');
-        toast.id = 'themeToast';
-        toast.style.position = 'fixed';
-        toast.style.right = '12px';
-        toast.style.top = '56px';
-        toast.style.zIndex = '99999';
-        toast.style.padding = '8px 12px';
-        toast.style.borderRadius = '10px';
-        toast.style.fontWeight = '900';
-        toast.style.background = '#000';
-        toast.style.color = '#fff';
-        toast.style.boxShadow = '0 6px 18px rgba(0,0,0,.3)';
-        document.body.appendChild(toast);
-      }
-      toast.textContent = 'Tema: ' + label;
-      toast.style.opacity = '1';
-      clearTimeout(window.__themeToastTimer);
-      window.__themeToastTimer = setTimeout(()=>{ toast.style.transition='opacity .4s'; toast.style.opacity='0'; }, 900);
-    }catch(e){}
-  }
-
-  // Load saved theme
-  const saved = localStorage.getItem(KEY);
-  if(saved && THEMES.includes(saved)){
-    apply(saved);
-  }else{
-    apply('original');
-  }
-
-  // Rotate on click
-  btn.addEventListener('click', function(){
-    const current = localStorage.getItem(KEY) || 'original';
-    const idx = THEMES.indexOf(current);
-    const next = THEMES[(idx+1) % THEMES.length];
-    apply(next);
-  });
-});
-</script>
 
 <!-- ===== Assistant Patch C: Junction/hub inherit cable color ===== -->
 <style id="assistant-hubdot-fixC">
@@ -8783,7 +8347,7 @@ document.addEventListener('DOMContentLoaded', function(){
     }
 
     function syncDots(){
-      const dots = wiresSVG.querySelectorAll('circle.junction-dot, circle.hub-dot');
+      const dots = wiresSVG.querySelectorAll('circle.hub-dot');
       dots.forEach(dot => {
         const cx = parseFloat(dot.getAttribute('cx'));
         const cy = parseFloat(dot.getAttribute('cy'));
@@ -9131,187 +8695,6 @@ document.addEventListener('DOMContentLoaded', function(){
 
 <script id="scan-cycle-buffer">/* disabled to avoid tablet flicker */</script>
 
-<!-- PWA Fix: Pointer Events patch for drag/insert (universal: mouse/touch/emulator) -->
-
-<script id="pointer-events-patch">
-(function () {
-  function $(sel, root){ return (root||document).querySelector(sel); }
-  function $all(sel, root){ return Array.from((root||document).querySelectorAll(sel)); }
-
-  if (window.__pointerPatchApplied) return;
-  window.__pointerPatchApplied = true;
-
-  const components = $all('.component');
-  components.forEach(el => {
-    el.setAttribute('draggable','false');
-    // Bloqueo fuerte de menú contextual / long-press en Android/Tablet
-    el.addEventListener('contextmenu', (e)=>{
-      e.preventDefault();
-      e.stopPropagation();
-      return false;
-    }, {passive:false});
-  });
-
-  // Lista de bloques premium (coincide con la paleta)
-  const PRO_TYPES = ['sr','ton','toff','cnt'];
-
-  function makeGhost(label){
-    const g = document.createElement('div');
-    g.textContent = String(label||'').toUpperCase();
-    g.style.cssText = [
-      'position:fixed','left:0','top:0','transform:translate(-50%,-50%)',
-      'padding:6px 10px','font-weight:900','border-radius:10px',
-      'background:#ffffff','color:#003366','border:3px solid #003366',
-      'pointer-events:none','z-index:9999','font-family:system-ui,Segoe UI,Roboto,Arial'
-    ].join(';');
-    document.body.appendChild(g);
-    return g;
-  }
-
-  function clientToWorkspace(cx, cy){
-    try {
-      if (typeof window.clientToWorkspace === 'function') {
-        const p = window.clientToWorkspace(cx, cy);
-        if (p && typeof p.x === 'number' && typeof p.y === 'number') return p;
-      }
-    } catch(e){}
-    const ws = $('#workspace') || $('#canvas') || document.body;
-    const rect = ws.getBoundingClientRect();
-    const x = cx - rect.left + (ws.scrollLeft || 0);
-    const y = cy - rect.top  + (ws.scrollTop  || 0);
-    return {x, y};
-  }
-
-  function createNodeCompat(type, x, y){
-    if (typeof window.createNode === 'function') {
-      window.createNode(type, x, y);
-    try{ window.currentToPlace=null; document.querySelectorAll('.component.selected').forEach(el=>el.classList.remove('selected')); }catch(e){}
-    } else {
-      const ws = $('#workspace') || $('#canvas') || document.body;
-      ws.dispatchEvent(new CustomEvent('create-node', { detail: { type, x, y } }));
-      console.warn('[PWA Patch] createNode() no encontrada; se emitió evento "create-node". Integra en tu app si es necesario.');
-    }
-  }
-
-  function isFullDevice(){
-    try { return localStorage.getItem('logicsoft_full_v1') === '1'; }
-    catch(e){ return !!window.isFull; }
-  }
-
-  let placingType = null;
-  let ghost = null;
-
-  components.forEach(comp => {
-    let pressTimer = null;
-    let pressActive = false;
-    let startX = 0;
-    let startY = 0;
-
-    comp.addEventListener('pointerdown', (e) => {
-      // No permitir insertar bloques mientras la simulación está activa
-      if (typeof simulation !== 'undefined' && simulation) {
-        pressActive = false;
-        return;
-      }
-      pressActive = true;
-      startX = e.clientX;
-      startY = e.clientY;
-
-      // Programamos un "long press" (~220 ms) antes de empezar a arrastrar
-      pressTimer = setTimeout(() => {
-        if (!pressActive) return;
-
-        const tRaw = comp.dataset.type || comp.getAttribute('data-type') || comp.textContent.trim();
-        const t = String(tRaw || '').toLowerCase();
-        const esProfesional = PRO_TYPES.includes(t);
-        const full = isFullDevice();
-
-        if (esProfesional && !full){
-          // feedback visual sin permitir arrastre (bloques bloqueados)
-          comp.classList.add('shake-premium');
-          setTimeout(()=>comp.classList.remove('shake-premium'), 300);
-          placingType = null;
-          if (ghost){ ghost.remove(); ghost = null; }
-          return;
-        }
-
-        placingType = tRaw;
-        components.forEach(c => c.classList.remove('selected'));
-        comp.classList.add('selected');
-        // Sin pointerCapture para no interferir con el scroll
-        // No usamos ghost de vista previa; el bloque aparece al soltar
-        ghost = null;
-      }, 220);
-    });
-
-    // Si el usuario desliza (mueve el dedo) antes de que termine el long-press,
-    // cancelamos la acción y dejamos que la lista se desplace normalmente.
-    comp.addEventListener('pointermove', (e) => {
-      if (!pressActive || !pressTimer) return;
-      const dx = Math.abs(e.clientX - startX);
-      const dy = Math.abs(e.clientY - startY);
-      if (dx > 6 || dy > 6){
-        clearTimeout(pressTimer);
-        pressTimer = null;
-        pressActive = false;
-        components.forEach(c => c.classList.remove('selected'));
-      }
-    }, { passive: true });
-
-    comp.addEventListener('pointerup', () => {
-      pressActive = false;
-      if (pressTimer){
-        clearTimeout(pressTimer);
-        pressTimer = null;
-      }
-    });
-
-    comp.addEventListener('pointercancel', () => {
-      pressActive = false;
-      if (pressTimer){
-        clearTimeout(pressTimer);
-        pressTimer = null;
-      }
-    });
-  });
-
-window.addEventListener('pointermove', (e) => {
-    if (!ghost) return;
-    ghost.style.left = e.clientX + 'px';
-    ghost.style.top  = e.clientY + 'px';
-  }, { passive: true });
-
-  function isDropTarget(el){
-    if (!el) return false;
-    return (el.id === 'canvas' || el.id === 'workspace' || (el.closest && el.closest('#canvas, #workspace')));
-  }
-
-  window.addEventListener('pointerup', (e) => {
-    if (!placingType) {
-      if (ghost) { ghost.remove(); ghost = null; }
-      // limpiamos selección de la biblioteca aunque solo haya sido scroll
-      components.forEach(c => c.classList.remove('selected'));
-      return;
-    }
-    const el = document.elementFromPoint(e.clientX, e.clientY);
-    if (isDropTarget(el) && !(typeof simulation !== 'undefined' && simulation)) {
-      const pos = clientToWorkspace(e.clientX, e.clientY);
-      createNodeCompat(placingType, pos.x, pos.y);
-    }
-    placingType = null;
-    if (ghost) { ghost.remove(); ghost = null; }
-    // después de soltar, limpiamos selección en la biblioteca
-    components.forEach(c => c.classList.remove('selected'));
-  });
-
-  const canvasEl = $('#canvas') || $('#workspace');
-  if (canvasEl) {
-    canvasEl.addEventListener('touchmove', (e) => {
-      if (placingType) e.preventDefault();
-    }, { passive: false });
-  }
-})();
-</script>
 <script>
 (function(){
   // URL de la API de Apps Script (suscripciones)
@@ -9897,7 +9280,7 @@ document.addEventListener('DOMContentLoaded', function(){
 
   function onDown(ev){
     // si estás moviendo un nodo, no tocar la selección
-    if (window.draggingBend) return;
+    if (window.draggingBend || !selectedConn || !document.body.classList.contains('mode-fbd')) return;
     const t = ev.target;
     if (isInteractiveTarget(t)) return;
     // toque en blanco => deseleccionar cable
@@ -9929,39 +9312,10 @@ document.addEventListener('DOMContentLoaded', function(){
 })();
 
 // --- 1) Sistema de historial (instantáneas) ---
-let __history = [];
-let __historyPtr = -1;
-let __historyBusy = false;
-
-function pushHistory(label=''){
-  if(__historyBusy) return; // evita push durante import
-  try{
-    const snap = exportState();
-    // cortar rama futura si deshicimos
-    if(__historyPtr < __history.length - 1){
-      __history = __history.slice(0, __historyPtr + 1);
-    }
-    __history.push({ data: snap, label });
-    __historyPtr = __history.length - 1;
-  }catch(e){
-    console.warn('No se pudo hacer snapshot:', e);
-  }
-}
-
-function undo(){
-  if(__historyPtr <= 0) return;
-  __historyPtr--;
-  const entry = __history[__historyPtr];
-  if(!entry) return;
-  importState(entry.data);
-}
-
-document.addEventListener('keydown', (e)=>{
-  if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='z'){
-    e.preventDefault();
-    undo();
-  }
-});
+let __historyBusy=false;
+function pushHistory(){window.EditorHistory?.schedule();}
+function undo(){window.EditorHistory?.step(-1);}
+function redo(){window.EditorHistory?.step(1);}
 
 // --- 2) Exportar/Importar estado (ligero) ---
 function exportState(){
@@ -12044,52 +11398,7 @@ html.theme-plomo #simulate.active{
   border-color:#0d8c4b !important;
 }
 </style>
-<script id="theme-rotator-plomo-definitivo">
-(function(){
-  function boot(){
-    const KEY='logicsoft:theme';
-    const html=document.documentElement;
-    const old=document.getElementById('themeBtnTwo');
-    if(!old) return;
-    const btn=old.cloneNode(true);
-    old.parentNode.replaceChild(btn, old);
-    const THEMES=['original','logosoft','dark','plomo'];
-    const labels={original:'Original', logosoft:'LOGO', dark:'Oscuro', plomo:'Plomo Pro'};
-    function apply(theme){
-      html.classList.remove('theme-logosoft','theme-dark','theme-plomo');
-      if(theme==='logosoft') html.classList.add('theme-logosoft');
-      if(theme==='dark') html.classList.add('theme-dark');
-      if(theme==='plomo') html.classList.add('theme-plomo');
-      try{ localStorage.setItem(KEY, theme); }catch(e){}
-      const label=labels[theme]||'Original';
-      btn.title='Tema: '+label;
-      btn.setAttribute('aria-label', btn.title);
-      btn.textContent = theme==='logosoft' ? 'LOGO' : (theme==='dark' ? '🌙' : (theme==='plomo' ? '◩' : '🎨'));
-      let toast=document.getElementById('themeToast');
-      if(!toast){
-        toast=document.createElement('div');
-        toast.id='themeToast';
-        Object.assign(toast.style,{position:'fixed',right:'12px',top:'56px',zIndex:'99999',padding:'8px 12px',borderRadius:'10px',fontWeight:'900',background:'#000',color:'#fff',boxShadow:'0 6px 18px rgba(0,0,0,.3)'});
-        document.body.appendChild(toast);
-      }
-      toast.textContent='Tema: '+label;
-      toast.style.opacity='1';
-      toast.style.transition='none';
-      clearTimeout(window.__themeToastTimer);
-      window.__themeToastTimer=setTimeout(()=>{ toast.style.transition='opacity .35s'; toast.style.opacity='0'; },900);
-    }
-    const saved=(localStorage.getItem(KEY)||'original');
-    apply(THEMES.includes(saved)?saved:'original');
-    btn.addEventListener('click', function(){
-      const current=localStorage.getItem(KEY)||'original';
-      const idx=THEMES.indexOf(current);
-      apply(THEMES[(idx+1)%THEMES.length]);
-    });
-  }
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', boot, {once:true});
-  else boot();
-})();
-</script>
+
 
 <style id="theme-logo-dark-final-tuning">
 /* ===== Ajustes finales: LOGO colorido + Oscuro bonito ===== */
@@ -12698,75 +12007,6 @@ body.full-mode #btnSoporte{ display:none !important; }
     }catch(e){}
   }
 
-  function patchLibraryDrag(){
-    var canvas=document.getElementById('canvas');
-    if(!canvas) return;
-    var comps=[].slice.call(document.querySelectorAll('#sidebar .component'));
-    comps.forEach(function(comp){
-      if(comp.__logicsoftDragPatched) return;
-      comp.__logicsoftDragPatched=true;
-      comp.setAttribute('draggable','false');
-      comp.addEventListener('dragstart', function(e){ e.preventDefault(); e.stopImmediatePropagation(); }, true);
-      comp.addEventListener('pointerdown', function(e){
-        if(e.button!==0) return;
-        var source=e.currentTarget || comp;
-        var t=String(source.dataset.type||'').toLowerCase();
-        var isPrem=String(source.dataset.premium||'')==='1';
-        var isFull=false;
-        try{ isFull=(typeof window.isFullDevice==='function') ? window.isFullDevice() : (localStorage.getItem('logicsoft_full_v1')==='1'); }catch(_){ }
-        if(isPrem && !isFull){
-          e.preventDefault();
-          e.stopImmediatePropagation();
-          source.classList.add('shake-premium');
-          setTimeout(function(){ source.classList.remove('shake-premium'); }, 260);
-          return;
-        }
-        var startX=e.clientX, startY=e.clientY, moved=false;
-        var ghost=document.createElement('div');
-        ghost.className='drag-ghost';
-        ghost.textContent=(source.textContent||'').trim();
-        ghost.style.left=startX+'px'; ghost.style.top=startY+'px';
-        document.body.appendChild(ghost);
-        document.body.classList.add('dragging-lib');
-        function cleanup(){
-          window.removeEventListener('pointermove', onMove, true);
-          window.removeEventListener('pointerup', onUp, true);
-          window.removeEventListener('pointercancel', onUp, true);
-          document.body.classList.remove('dragging-lib');
-          try{ ghost.remove(); }catch(_){ }
-        }
-        function onMove(ev){
-          var dx=ev.clientX-startX, dy=ev.clientY-startY;
-          if(!moved && Math.hypot(dx,dy)>6) moved=true;
-          ghost.style.left=ev.clientX+'px'; ghost.style.top=ev.clientY+'px';
-          ev.preventDefault();
-        }
-        function onUp(ev){
-          cleanup();
-          source.classList.remove('selected');
-          if(moved && !window.simulation){
-            var el=document.elementFromPoint(ev.clientX, ev.clientY);
-            var overCanvas=el && (el===canvas || (el.closest && el.closest('#canvas')));
-            if(overCanvas && typeof window.clientToWorkspace==='function' && typeof window.createNode==='function'){
-              var pos=window.clientToWorkspace(ev.clientX, ev.clientY);
-              window.createNode(t, pos.x, pos.y);
-            }
-          }else{
-            document.querySelectorAll('#sidebar .component').forEach(function(c){ c.classList.remove('selected'); });
-            source.classList.add('selected');
-          }
-          ev.preventDefault();
-          ev.stopImmediatePropagation();
-        }
-        window.addEventListener('pointermove', onMove, true);
-        window.addEventListener('pointerup', onUp, true);
-        window.addEventListener('pointercancel', onUp, true);
-        e.preventDefault();
-        e.stopImmediatePropagation();
-      }, true);
-    });
-  }
-
   function patchProfesionalFlow(){
     var btnLockIngresar=document.getElementById('btnLockIngresar');
     if(btnLockIngresar && !btnLockIngresar.__patched){
@@ -12800,7 +12040,6 @@ body.full-mode #btnSoporte{ display:none !important; }
   function init(){
     syncTopbarHeight();
     attachProfesionalButton();
-    patchLibraryDrag();
     patchCircuitsStorage();
     patchEditButton();
     patchNewCenter();
@@ -15869,6 +15108,8 @@ body.ladder-pro-only.library-collapsed .ladder-library-open-floating{
           active: el && el.classList && el.classList.contains('active') ? 1 : 0,
           reference: el && el.dataset ? (el.dataset.reference || n.reference || el.dataset.ioLabel || null) : (n.reference || null),
           params: {
+            ...(n.groupId?{groupId:n.groupId}:{}),
+            ...(n.locked?{locked:true}:{}),
             reference: el && el.dataset ? (el.dataset.reference || n.reference || el.dataset.ioLabel || null) : (n.reference || null),
             ioLabel: el && el.dataset ? (el.dataset.reference || el.dataset.ioLabel || n.reference || null) : (n.reference || null),
             inputMode: el && el.dataset ? (el.dataset.inputMode || el.dataset.mode || null) : null,
@@ -15892,8 +15133,8 @@ body.ladder-pro-only.library-collapsed .ladder-library-open-floating{
           toPin: toIndex >= 0 ? toIndex + 1 : 1,
           mode: c.mode || 'wire',
           bends: arr(c.bends).map(b => ({ x:num(b.x), y:num(b.y) })),
-          srcTag: c.srcBranch ? { tx:num(c.srcBranch.tx), ty:num(c.srcBranch.ty) } : null,
-          dstTag: c.dstBranch ? { tx:num(c.dstBranch.tx), ty:num(c.dstBranch.ty) } : null
+          srcTag: c.srcBranch ? { tx:num(c.srcBranch.tx), ty:num(c.srcBranch.ty), bends:arr(c.srcBranch.bends) } : null,
+          dstTag: c.dstBranch ? { tx:num(c.dstBranch.tx), ty:num(c.dstBranch.ty), bends:arr(c.dstBranch.bends) } : null
         };
       }).filter(c => c.fromId && c.toId),
       settings: {
@@ -15964,6 +15205,7 @@ body.ladder-pro-only.library-collapsed .ladder-library-open-floating{
 
   function loadFBD(data){
     data = normalizeFBD(clone(data));
+    window.FBDGroups?.clear();
     clearFBD();
 
     const counts = (data.settings && data.settings.counts) || data.counts || {};
@@ -15997,6 +15239,8 @@ body.ladder-pro-only.library-collapsed .ladder-library-open-floating{
       if (!n || !n.el) return;
 
       n.id = ns.id;
+      if(ns.params?.groupId) n.groupId=ns.params.groupId;
+      if(ns.params?.locked) n.locked=true;
       if (ns.name) n.name = ns.name;
       if (ns.code) {
         n.code = ns.code;
@@ -16098,11 +15342,13 @@ body.ladder-pro-only.library-collapsed .ladder-library-open-floating{
         if (cs.srcTag && conn.srcBranch) {
           conn.srcBranch.tx = num(cs.srcTag.tx);
           conn.srcBranch.ty = num(cs.srcTag.ty);
+          conn.srcBranch.bends=arr(cs.srcTag.bends);
           try { if (typeof renderBranch === 'function') renderBranch(conn.srcBranch); } catch(e){}
         }
         if (cs.dstTag && conn.dstBranch) {
           conn.dstBranch.tx = num(cs.dstTag.tx);
           conn.dstBranch.ty = num(cs.dstTag.ty);
+          conn.dstBranch.bends=arr(cs.dstTag.bends);
           try { if (typeof renderBranch === 'function') renderBranch(conn.dstBranch); } catch(e){}
         }
       } else {
@@ -16110,6 +15356,8 @@ body.ladder-pro-only.library-collapsed .ladder-library-open-floating{
       }
     });
 
+    window.FBDGroups?.show();
+    window.EditorHistory?.reset();
     const view = (data.settings && data.settings.view) || data.view || {};
     try {
       if (typeof scale !== 'undefined' && typeof view.scale === 'number') scale = view.scale;
@@ -16215,8 +15463,8 @@ body.ladder-pro-only.library-collapsed .ladder-library-open-floating{
   }
 
   function isEnabled(){
-    try { return localStorage.getItem(GRID_KEY) !== '0'; }
-    catch(e){ return true; }
+    try { return localStorage.getItem(GRID_KEY) === '1'; }
+    catch(e){ return false; }
   }
 
   function setEnabled(on){
@@ -18569,7 +17817,7 @@ body.mode-ladder:not(.modular-external-editor) #topbar{display:flex!important}
   window.__FBD_TAP_INSERT_BLOCK_READY__ = true;
 
   function getComponents(){ return Array.from(document.querySelectorAll('#sidebar .component')); }
-  function isFBDMode(){ return !document.body.classList.contains('mode-ladder'); }
+  function isFBDMode(){ return document.body.classList.contains('mode-fbd'); }
   function isFullDeviceSafe(){
     try{ if(typeof isFullDevice === 'function') return !!isFullDevice(); }catch(e){}
     try{ return localStorage.getItem('logicsoft_full_v1') === '1'; }catch(e){ return false; }
@@ -18599,7 +17847,7 @@ body.mode-ladder:not(.modular-external-editor) #topbar{display:flex!important}
   }
 
   var selectedType = null;
-  var suppressPanOnce = false;
+  let selectedComponent=null;
 
   function ensureHint(){
     var hint = document.getElementById('fbdPlacementHint');
@@ -18613,11 +17861,9 @@ body.mode-ladder:not(.modular-external-editor) #topbar{display:flex!important}
   function setSelectedType(type, comp){
     selectedType = type || null;
     try{ currentToPlace = selectedType; }catch(e){}
-    getComponents().forEach(function(c){
-      var on = !!selectedType && c === comp;
-      c.classList.toggle('selected', on);
-      c.classList.toggle('fbd-tap-selected', on);
-    });
+    selectedComponent?.classList.remove('selected','fbd-tap-selected');
+    selectedComponent=comp;
+    comp?.classList.add('selected','fbd-tap-selected');
     document.body.classList.toggle('fbd-placement-mode', !!selectedType && isFBDMode());
     var hint = ensureHint();
     if(selectedType) hint.textContent = 'Toca el canvas para insertar: ' + getTypeSymbol(selectedType);
@@ -18625,7 +17871,8 @@ body.mode-ladder:not(.modular-external-editor) #topbar{display:flex!important}
   function clearSelectedType(){
     selectedType = null;
     try{ currentToPlace = null; }catch(e){}
-    getComponents().forEach(function(c){ c.classList.remove('selected','fbd-tap-selected'); });
+    selectedComponent?.classList.remove('selected','fbd-tap-selected');
+    selectedComponent=null;
     document.body.classList.remove('fbd-placement-mode');
   }
 
@@ -18651,89 +17898,88 @@ body.mode-ladder:not(.modular-external-editor) #topbar{display:flex!important}
     var target = ev.target;
     if(!shouldInsertOnTarget(target)) return false;
 
-    var pos = canvasPointFromEvent(ev);
-    if(typeof createNode === 'function'){
-      createNode(selectedType, pos.x, pos.y);
-      try{
-        if(typeof updateConnections === 'function') updateConnections();
-      }catch(e){}
-    }
+    const pos=canvasPointFromEvent(ev);
+    const count=nodes.length;
+    createNode(selectedType,pos.x,pos.y);
+    if(nodes.length===count) return false;
     clearSelectedType();
-    suppressPanOnce = true;
-    setTimeout(function(){ suppressPanOnce = false; }, 250);
     ev.preventDefault();
-    ev.stopPropagation();
-    if(ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+    ev.stopImmediatePropagation();
     return true;
   }
 
   function bindLibrary(){
-    getComponents().forEach(function(comp){
-      if(comp.__fbdTapInsertBound) return;
-      comp.__fbdTapInsertBound = true;
-
-      // Desactiva arrastre HTML5 como experiencia principal.
-      comp.setAttribute('draggable','false');
-      comp.style.cursor = 'pointer';
-
-      // Bloquea el drag fantasma antiguo de la biblioteca.
-      comp.addEventListener('dragstart', function(ev){
-        ev.preventDefault();
-        ev.stopImmediatePropagation();
-      }, true);
-      comp.addEventListener('pointerdown', function(ev){
-        if(!isFBDMode()) return;
-        ev.stopImmediatePropagation();
-      }, true);
-
-      comp.addEventListener('click', function(ev){
-        if(!isFBDMode()) return;
-        var type = comp.dataset.type;
-        var full = isFullDeviceSafe();
-        if(isProfesionalType(type) && !full){
-          shake(comp);
-          clearSelectedType();
-          ev.preventDefault();
-          ev.stopImmediatePropagation();
-          return;
+    for(const comp of getComponents()){
+      comp.draggable=false;
+      comp.addEventListener('contextmenu',e=>e.preventDefault());
+      function choose(){
+        const type=comp.dataset.type;
+        if(!isFBDMode()||simulation||!type) return false;
+        if((isProfesionalType(type)||comp.dataset.premium==='1')&&!isFullDeviceSafe()){
+          shake(comp); clearSelectedType();return false;
         }
-        setSelectedType(type, comp);
-        ev.preventDefault();
-        ev.stopImmediatePropagation();
-      }, true);
-    });
+        setSelectedType(type,comp);
+        return true;
+      }
+      comp.addEventListener('pointerdown',down=>{
+        if(!down.isPrimary||down.button!==0||!isFBDMode()||simulation) return;
+        const controller=new AbortController();
+        const opts={signal:controller.signal,capture:true};
+        let ghost=null;
+        function cleanup(){
+          controller.abort();
+          ghost?.remove();
+          document.body.classList.remove('dragging-lib');
+        }
+        window.addEventListener('pointercancel',cleanup,opts);
+        window.addEventListener('blur',cleanup,opts);
+        window.addEventListener('pointermove',e=>{
+          if(e.pointerId!==down.pointerId) return;
+          if(!ghost){
+            if(Math.hypot(e.clientX-down.clientX,e.clientY-down.clientY)<9) return;
+            ghost=document.createElement('div');
+            ghost.className='drag-ghost';
+            ghost.textContent=comp.textContent.trim();
+            document.body.append(ghost);
+            document.body.classList.add('dragging-lib');
+          }
+          ghost.style.left=e.clientX+'px';
+          ghost.style.top=e.clientY+'px';
+        },opts);
+        window.addEventListener('pointerup',e=>{
+          if(e.pointerId!==down.pointerId)return;
+          cleanup();
+          e.stopImmediatePropagation();
+          if(!ghost){choose();return;}
+          const target=document.elementFromPoint(e.clientX,e.clientY);
+          if(!target?.closest('#canvas')||!choose())return;
+          const pos=canvasPointFromEvent(e);
+          createNode(selectedType,pos.x,pos.y);
+          clearSelectedType();
+        },opts);
+      });
+      comp.addEventListener('click',e=>{
+        // A compatibility click may arrive after the canvas tap.
+        if(!window.PointerEvent||e.detail===0) choose();
+        e.stopPropagation();
+      });
+    }
   }
 
   function bindCanvas(){
-    var canvasEl = document.getElementById('canvas');
-    var workspaceEl = document.getElementById('workspace');
-    if(!canvasEl || canvasEl.__fbdTapInsertCanvasBound) return;
-    canvasEl.__fbdTapInsertCanvasBound = true;
-
-    ['click','pointerup','touchend'].forEach(function(evtName){
-      canvasEl.addEventListener(evtName, function(ev){
-        insertSelectedBlock(ev);
-      }, true);
-      if(workspaceEl){
-        workspaceEl.addEventListener(evtName, function(ev){
-          insertSelectedBlock(ev);
-        }, true);
-      }
-    });
-
-    // Si hay bloque seleccionado, evita que el pan del fondo se active antes de insertar.
-    ['mousedown','touchstart','pointerdown'].forEach(function(evtName){
-      canvasEl.addEventListener(evtName, function(ev){
-        if(!selectedType || !shouldInsertOnTarget(ev.target) || suppressPanOnce) return;
-        ev.stopImmediatePropagation();
-      }, true);
-      if(workspaceEl){
-        workspaceEl.addEventListener(evtName, function(ev){
-          if(!selectedType || !shouldInsertOnTarget(ev.target) || suppressPanOnce) return;
-          ev.stopImmediatePropagation();
-        }, true);
-      }
-    });
+    const canvasEl=document.getElementById('canvas');
+    if(!canvasEl)return;
+    for(const type of ['pointerdown','mousedown','touchstart']){
+      canvasEl.addEventListener(type,e=>{
+        if(selectedType&&isFBDMode()&&shouldInsertOnTarget(e.target)) e.stopImmediatePropagation();
+      },true);
+    }
+    canvasEl.addEventListener('pointerup',e=>{
+      if(e.isPrimary&&e.button===0) insertSelectedBlock(e);
+    },true);
+    canvasEl.addEventListener('click',e=>{
+      if(!window.PointerEvent||e.detail===0) insertSelectedBlock(e);
+    },true);
   }
 
   window.SimuPLCFBDTapPlacement = {
@@ -18935,7 +18181,7 @@ body.mode-ladder:not(.modular-external-editor) #topbar{display:flex!important}
     setSimTimer: function(value){ simTimer=value || null; return simTimer; },
     getScanInterval: function(){ return SCAN_MS; },
     clearSelection: function(){ return clearSelection(); },
-    applySignalStyles: function(connection,value){ return applySignalStyles(connection,value); },
+    applySignalStyles: function(connection,value,source){ return applySignalStyles(connection,value,source); },
     attachInputModeBehavior: function(node,reset){ return typeof global.attachInputModeBehavior==='function' ? global.attachInputModeBehavior(node,reset) : undefined; },
     getScale: function(){ return scale; },
     getCounts: function(){ return {inputCount:inputCount,outputCount:outputCount,memoryCount:memoryCount,analogInputCount:analogInputCount,blockCodeCount:blockCodeCount,nextNodeId:nextNodeId}; },
@@ -18986,6 +18232,8 @@ body.mode-ladder:not(.modular-external-editor) #topbar{display:flex!important}
 <script src="./assets/js/fbd/fbd-simulation-service.js"></script>
 <script src="./assets/js/fbd/fbd-selection-service.js"></script>
 <script src="./assets/js/fbd/fbd-wire-geometry.js"></script>
+<script src="./assets/js/fbd/fbd-labels.js"></script>
+<script src="./assets/js/fbd/fbd-segments.js"></script>
 <script src="./assets/js/fbd/fbd-wiring-service.js"></script>
 <script src="./assets/js/fbd/fbd-movement-service.js"></script>
 <script src="./assets/js/fbd/fbd-component-service.js"></script>
@@ -21718,6 +20966,7 @@ body.mode-hmi #hmiHost{top:0!important}
     --fbd-major-grid-size:100px;
   }
 
+  html body.mode-fbd:not(.fbd-snap-enabled) #workspace{background-image:none!important}
   /* Solo cuadrícula grande: se eliminan por completo las subdivisiones pequeñas. */
   body.mode-fbd #workspace{
     background-image:
@@ -22267,7 +21516,9 @@ body.mode-fbd #wires .bend-handle{fill:#f59e0b!important;stroke:#7c4a03!importan
       document.getElementById('burger'),
       document.getElementById('btnEdit'),
       document.getElementById('deleteBtn'),
+      document.getElementById('fbdSelect'),
       document.getElementById('undoBtn'),
+      document.getElementById('redoBtn'),
       document.getElementById('simulate'),
       document.getElementById('stop'),
       document.getElementById('btnCleanMode'),
@@ -22280,8 +21531,7 @@ body.mode-fbd #wires .bend-handle{fill:#f59e0b!important;stroke:#7c4a03!importan
       document.getElementById('btnSave'),
       document.getElementById('btnExportUnified'),
       document.getElementById('btnImportUnified'),
-      document.getElementById('btnGridSnap'),
-      document.getElementById('themeBtnTwo')
+      document.getElementById('btnGridSnap')
     ].filter(Boolean);
     ordered.forEach(function(el){if(el.parentNode===topbar)topbar.insertBefore(el,spacer)});
     var keep=new Set(ordered.concat([spacer]));
@@ -23237,5 +22487,8 @@ function init(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 </script>
+<script src="./assets/js/fbd/fbd-groups.js"></script>
+<link rel="stylesheet" href="./assets/css/edit-tools.css">
+<script src="./assets/js/shared/edit-history.js"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 /* SimuPLC V16 - Service Worker offline-first. */
 const CACHE_NAME = 'simuplc-web-v28-android-update-fix';
-// Control 3.8. Actualizar el marco y el editor juntos en la caché de esta plataforma.
-const CONTROL_SHELL = ['./', './index.html', './control.html', './control.html?v=25.12-project-stability'];
+// Editores 3.9.6
+const CONTROL_SHELL = ['./', './index.html', './control.html', './control.html?v=25.12-project-stability', './ladder_mobile_compact.html', './ladder_mobile_compact.html?v=25.2', './assets/css/edit-tools.css', './assets/css/editor-themes.css', './assets/js/core/editor-themes.js', './assets/js/fbd/fbd-groups.js', './assets/js/fbd/fbd-labels.js', './assets/js/fbd/fbd-movement-service.js', './assets/js/fbd/fbd-segments.js', './assets/js/fbd/fbd-simulation-view.js', './assets/js/fbd/fbd-wiring-service.js', './assets/js/shared/branch-routes.js', './assets/js/shared/edit-history.js'];
 const APP_SHELL = [
   "./",
   "./index.html",
