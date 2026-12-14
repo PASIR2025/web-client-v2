@@ -3917,7 +3917,7 @@ body.mode-control #editorSelectBtn{display:none!important}
 <div class="hmi-connection-badge offline" id="hmiConnectionBadge"><span></span> Simulación detenida</div>
 </div>
 <div id="hmiTools" hidden>
-<strong>Área de trabajo · HMI 4.6.8</strong>
+<strong>Área de trabajo · HMI 4.6.9</strong>
 <form id="hmiSurface">
 <label>Modalidad<select id="hmiSurfaceMode">
 <option value="screen">Pantalla HMI</option><option value="process">Procesos · área extensible</option>
@@ -3984,7 +3984,7 @@ body.mode-control #editorSelectBtn{display:none!important}
 <div class="hmi-library-grid">
 <button class="hmi-component-add" data-hmi-add="pushbutton" type="button"><b>●</b><span>Pulsador</span></button>
 <button class="hmi-component-add" data-hmi-add="selector" type="button"><b>↻</b><span>Selector</span></button>
-<button class="hmi-component-add" data-hmi-add="estop" type="button"><b>⏹</b><span>Emergencia</span></button>
+<button class="hmi-component-add" data-hmi-add="estop" type="button"><b><i class="stop-mini"></i></b><span>Emergencia</span></button>
 </div>
 <div class="hmi-library-category">Señalización</div>
 <div class="hmi-library-grid">
@@ -19703,7 +19703,15 @@ body.mode-hmi #hmiHost{top:0!important}
     if(el.type==='analog-tank'){const pct=analogPercent(el.analogValue,el.analogMin,el.analogMax),mode=el.analogMode==='physical'?'FÍSICO':(el.analogMode==='read'?'SOLO LECTURA':(el.analogMode==='manual'?'MANUAL':'PROCESO'));return '<div class="hmi-tank-body" style="--analog-percent:'+pct+'%"><div class="hmi-tank-fill"></div><div class="hmi-tank-flow">LLENA '+escapeHtml(el.tag3||'—')+' / VACÍA '+escapeHtml(el.tag4||'—')+'</div><div class="hmi-tank-level" data-analog-value>'+formatAnalog(el.analogValue,el)+' '+escapeHtml(el.analogUnit||'')+'</div></div><div class="hmi-object-label">'+safeLabel+'</div><div class="hmi-analog-tank-info" data-analog-tank-info>'+escapeHtml(el.tag||'AI?')+' · '+mode+'</div>'+variableMarkup([{tag:el.tag,slot:'tag',el:el},{tag:el.tag3,slot:'tag3',el:el},{tag:el.tag4,slot:'tag4',el:el}])+'';}
     if(el.type==='pushbutton'){const ct=el.contactType==='nc'?'NC · REPOSO 1':'NO · REPOSO 0';return '<div class="hmi-contact-badge">'+ct+'</div><div class="hmi-pushbutton-face"></div><div class="hmi-object-label">'+safeLabel+'</div>'+variableMarkup([{tag:el.tag,slot:'tag',el:el}])+'';}
     if(el.type==='sensor'){const ct=el.contactType==='nc'?'NC':'NO';return '<div class="hmi-contact-badge">'+ct+' · NIVEL</div><div class="hmi-sensor-head"></div><div class="hmi-object-label">'+safeLabel+'</div>'+variableMarkup([{tag:el.tag,slot:'tag',el:el}])+'<div class="hmi-sensor-source" data-sensor-source>INACTIVO</div>';}
-    if(el.type==='estop')return '<div class="hmi-contact-badge">NC · SEGURIDAD</div><div class="hmi-pushbutton-face"></div><div class="hmi-object-label">'+safeLabel+'</div>'+variableMarkup([{tag:el.tag,slot:'tag',el:el}])+'';
+    if(el.type==='estop')return `
+      <div class="stop-status"><span>${el.contactType==='nc'?'NC':'NO'}</span> · <span class="stop-idle">REPOSO</span><span class="stop-active">PARO</span></div>
+      <div class="stop-body" aria-hidden="true"><div class="stop-ring"><div class="stop-cap">
+        <svg viewBox="0 0 100 100" fill="#fff">
+          <path d="M16 40A36 36 0 0 1 73 23L79 17 82 38 61 34 68 28A29 29 0 0 0 23 42Z"/>
+          <path transform="rotate(180 50 50)" d="M16 40A36 36 0 0 1 73 23L79 17 82 38 61 34 68 28A29 29 0 0 0 23 42Z"/>
+        </svg>
+      </div></div></div>
+      <div class="hmi-object-label">${safeLabel}</div>${variableMarkup([{tag:el.tag,slot:'tag',el:el}])}`;
     if(el.type==='pilot')return '<div class="hmi-pilot-lamp"></div><div class="hmi-object-label">'+safeLabel+'</div>'+variableMarkup([{tag:el.tag,slot:'tag',el:el}])+'';
     if(el.type==='counter-display')return '<div class="hmi-counter-card"><div class="hmi-counter-caption">CONTADOR</div><div class="hmi-counter-value" data-counter-value>0</div><div class="hmi-counter-tag" data-counter-tag>'+(safeTag||'SIN ETIQUETA')+'</div><div class="hmi-counter-foot">BLOQUE CONTADOR</div></div><div class="hmi-object-label">'+safeLabel+'</div>';
     if(isMotor(el))return (['gear','coupled'].includes(el.mechanical)?HmiGear.markup(el):HmiMotor.markup(el.type==='analog-motor'))+'<div class="hmi-object-label">'+safeLabel+'</div><div class="hmi-motor-state" '+(el.type==='analog-motor'?'data-analog-power':'')+'>DETENIDO</div>'+variableMarkup([{tag:el.tag,slot:'tag',el:el},{tag:el.tag2,slot:'tag2',el:el},{tag:el.tag3,slot:'tag3',el:el}]);
@@ -23458,8 +23466,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script src="./assets/js/fbd/fbd-groups.js"></script>
 <link rel="stylesheet" href="./assets/css/edit-tools.css">
 <script src="./assets/js/shared/edit-history.js"></script>
-<link rel="stylesheet" href="./assets/css/hmi-design.css?v=432">
+<link rel="stylesheet" href="./assets/css/hmi-design.css?v=469">
 <script src="./assets/js/hmi-design.js?v=412b"></script>
-<style>#hmiPlanBadge::after{content:' · 4.6.8'}</style>
+<style>#hmiPlanBadge::after{content:' · 4.6.9'}</style>
 </body>
 </html>

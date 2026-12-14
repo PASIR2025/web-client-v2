@@ -232,3 +232,38 @@
 #hmiHost #hmiCanvas .hmi-pinned > *{cursor:default}
 #hmiHost #hmiPinned{width:18px;height:18px;vertical-align:middle}
 #hmiHost #hmiPropertyForm label.hmi-pin-control{display:flex;flex-direction:row;align-items:center;gap:8px;cursor:pointer}
+
+/* Parada de emergencia · los estados proceden del simulador. */
+#hmiCanvas .hmi-object.hmi-object-estop {
+  padding:0!important;gap:3px!important;background:transparent!important;
+  border:0!important;box-shadow:none!important;container-type:size;
+}
+#hmiCanvas .hmi-object-estop .stop-status {
+  font:800 clamp(7px,7cqh,16px)/1.3 system-ui;letter-spacing:.04em;
+  background:#132230;color:#f8fafc;border:1px solid #839bad;border-radius:2em;padding:0 .7em;
+}
+.stop-active,.hmi-object-estop.on .stop-idle{display:none}
+.hmi-object-estop.on .stop-active{display:inline}
+#hmiCanvas .hmi-object-estop.on .stop-status{background:#b41021;border-color:#ffb1a4}
+.stop-body{width:100%;flex:1;min-height:0;container-type:size;display:grid;place-items:center;pointer-events:none}
+.stop-ring,.stop-cap,.stop-mini{display:block;position:relative;aspect-ratio:1;border-radius:50%}
+.stop-ring{
+  width:94cqmin;
+  background:radial-gradient(circle,#2c2018 49%,#614107 50%,#e59b00 52%,transparent 55%),
+    linear-gradient(145deg,#fff599,#ffdb17 37%,#ffc000 73%,#e09900);
+  box-shadow:inset 0 1cqmin 1.5cqmin #fff9,inset 0 -2cqmin 2cqmin #b77000,
+    0 2cqmin #814400,0 3cqmin #101720,0 5cqmin 5cqmin #0008;
+}
+.stop-cap{
+  width:68%;left:16%;top:10%;
+  background:radial-gradient(ellipse at 37% 19%,#ff9785 0,#fe4038 25%,#dc101b 57%,#97000c 89%);
+  box-shadow:inset 0 1.5cqmin 2cqmin #ffaf97,inset 0 -2cqmin 3cqmin #85000a,
+    0 1cqmin #800513,0 5cqmin #b20a13,0 8cqmin #67030c,0 10cqmin 5cqmin #341300bb;
+}
+.stop-cap svg{width:100%;height:100%;filter:drop-shadow(0 1px 1px #87030d)}
+.hmi-object-estop:is(.pressed,.on) .stop-cap{
+  transform:translateY(9%) scale(.94);
+  box-shadow:inset 0 3cqmin 6cqmin #730011,0 2cqmin #710009;
+}
+@media(prefers-reduced-motion:no-preference){.stop-cap{transition:transform .09s,box-shadow .09s}}
+.stop-mini{width:22px;background:radial-gradient(circle at 42% 30%,#ff8774,#dc0913 45%,#84000b 68%);border:4px solid #ffcf10;box-sizing:border-box}
