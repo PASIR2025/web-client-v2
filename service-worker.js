@@ -1,64 +1,94 @@
-/* SimuPLC V16 - Service Worker offline-first. */
-const CACHE_NAME = 'simuplc-web-v28-android-update-fix';
-// Editores 3.9.13 - Grafito y motores
-const CONTROL_SHELL = ['./', './index.html', './control.html', './control.html?v=25.12-project-stability', './ladder_mobile_compact.html', './ladder_mobile_compact.html?v=25.2', './assets/css/edit-tools.css', './assets/css/editor-themes.css', './assets/js/core/editor-themes.js', './assets/js/fbd/fbd-groups.js', './assets/js/fbd/fbd-labels.js', './assets/js/fbd/fbd-movement-service.js', './assets/js/fbd/fbd-segments.js', './assets/js/fbd/fbd-simulation-view.js', './assets/js/fbd/fbd-wiring-service.js', './assets/js/shared/branch-routes.js', './assets/js/shared/edit-history.js'];
-const APP_SHELL = [
+// WebClient PC · HMI 4.6.8
+const CACHE_NAME = 'simuplc-web-hmi-4.6.8';
+const CONTROL_SHELL = [
   "./",
   "./index.html",
-  "./arduino512.jpg",
+  "./control.html",
+  "./control.html?v=25.12-project-stability",
+  "./ladder_mobile_compact.html",
+  "./ladder_mobile_compact.html?v=25.2",
+  "./assets/css/edit-tools.css",
+  "./assets/css/editor-themes.css",
+  "./assets/js/core/editor-themes.js",
+  "./assets/js/fbd/fbd-groups.js",
+  "./assets/js/fbd/fbd-labels.js",
+  "./assets/js/fbd/fbd-movement-service.js",
+  "./assets/js/fbd/fbd-segments.js",
+  "./assets/js/fbd/fbd-simulation-view.js",
+  "./assets/js/fbd/fbd-wiring-service.js",
+  "./assets/js/shared/branch-routes.js",
+  "./assets/js/shared/edit-history.js",
+  "./manifest.json",
+  "./icons/icon-192.png",
   "./assets/css/app.css",
+  "./assets/js/main.js",
+  "./assets/js/core/app-config.js",
+  "./assets/js/core/storage-safe.js",
+  "./assets/js/core/project-schema.js",
+  "./assets/js/core/plc-profile.js?v=16",
+  "./assets/js/core/editor-frame-bridge.js",
+  "./assets/js/core/editor-service.js",
+  "./assets/js/fbd/fbd-simulation-engine.js",
+  "./assets/js/fbd/fbd-simulation-service.js",
+  "./assets/js/fbd/fbd-selection-service.js",
+  "./assets/js/fbd/fbd-wire-geometry.js",
+  "./assets/js/fbd/fbd-component-service.js",
+  "./assets/js/shared/analog-block-catalog.js",
+  "./assets/js/fbd/fbd-analog-service.js",
+  "./assets/js/shared/text-palette.js",
+  "./assets/js/fbd/fbd-documentation-service.js",
+  "./assets/js/core/project-repository.js",
+  "./assets/js/core/project-io.js",
+  "./assets/js/core/phase1-bootstrap.js",
+  "./assets/js/core/recovery-manager.js",
+  "./assets/js/core/action-controller.js",
+  "./assets/js/pid/pid-fbd-extension.js",
+  "./assets/js/codegen/esp32-codegen.js?v=5",
+  "./assets/js/codegen/mcu-codegen-controller.js?v=5",
+  "./assets/js/control/control-host.js?v=25",
+  "./assets/js/codegen/variable-manager.js",
+  "./assets/js/core/plc-profile-ui.js?v=16",
+  "./assets/js/hmi-processes-v435.js",
+  "./assets/js/hmi-network-v440.js",
+  "./assets/css/hmi-conveyor-v460.css",
+  "./assets/js/hmi-liquid-v467.js",
+  "./assets/js/hmi-gear-v467.js",
+  "./assets/js/hmi-motor-v462.js",
+  "./assets/js/hmi-pump-v450.js",
+  "./assets/js/hmi-valve-v440.js",
+  "./assets/js/webusb-serial-v21.js?v=12",
+  "./assets/js/hmi-global-control-v23.js?v=25",
+  "./assets/js/core/unified-project-manager-v19.js?v=25.1",
+  "./assets/js/core/pdf-composer-v25.js?v=25.4",
+  "./assets/css/hmi-design.css?v=432",
+  "./assets/js/hmi-design.js?v=412b",
+  "./assets/js/ladder/ladder-wiring-service.js",
+  "./assets/js/ladder/ladder-documentation-service.js",
+  "./assets/js/ladder/ladder-analog-input-service.js",
+  "./assets/js/ladder/ladder-analog-processing-service.js",
+  "./assets/js/pid/pid-ladder-extension.js",
+  "./assets/js/core/ladder-foundation.js",
+  "./assets/js/core/ladder-host-bridge.js",
+  "./assets/js/ladder/ladder-plc-profile.js?v=16",
+  "./assets/js/core/ladder-recovery-bridge.js"
+];
+const APP_SHELL = [
+  "./arduino512.jpg",
   "./assets/js/arduino-uno-programmer-v1.js",
   "./assets/js/codegen/esp32-codegen.js",
   "./assets/js/codegen/mcu-codegen-controller.js",
-  "./assets/js/codegen/variable-manager.js",
   "./assets/js/control/control-editor.js",
   "./assets/js/control/control-host.js",
-  "./assets/js/core/action-controller.js",
-  "./assets/js/core/app-config.js",
-  "./assets/js/core/editor-frame-bridge.js",
-  "./assets/js/core/editor-service.js",
-  "./assets/js/core/ladder-foundation.js",
-  "./assets/js/core/ladder-host-bridge.js",
-  "./assets/js/core/ladder-recovery-bridge.js",
   "./assets/js/core/pdf-composer-v25.js",
-  "./assets/js/core/phase1-bootstrap.js",
   "./assets/js/core/plc-profile-ui.js",
   "./assets/js/core/plc-profile.js",
-  "./assets/js/core/project-io.js",
-  "./assets/js/core/project-repository.js",
-  "./assets/js/core/project-schema.js",
-  "./assets/js/core/recovery-manager.js",
-  "./assets/js/core/storage-safe.js",
   "./assets/js/core/unified-project-manager-v19.js",
-  "./assets/js/fbd/fbd-analog-service.js",
-  "./assets/js/fbd/fbd-component-service.js",
-  "./assets/js/fbd/fbd-documentation-service.js",
-  "./assets/js/fbd/fbd-movement-service.js",
-  "./assets/js/fbd/fbd-selection-service.js",
-  "./assets/js/fbd/fbd-simulation-engine.js",
-  "./assets/js/fbd/fbd-simulation-service.js",
-  "./assets/js/fbd/fbd-simulation-view.js",
-  "./assets/js/fbd/fbd-wire-geometry.js",
-  "./assets/js/fbd/fbd-wiring-service.js",
   "./assets/js/hmi-global-control-v23.js",
-  "./assets/js/ladder/ladder-analog-input-service.js",
-  "./assets/js/ladder/ladder-analog-processing-service.js",
-  "./assets/js/ladder/ladder-documentation-service.js",
   "./assets/js/ladder/ladder-plc-profile.js",
-  "./assets/js/ladder/ladder-wiring-service.js",
-  "./assets/js/main.js",
-  "./assets/js/pid/pid-fbd-extension.js",
-  "./assets/js/pid/pid-ladder-extension.js",
-  "./assets/js/shared/analog-block-catalog.js",
-  "./assets/js/shared/text-palette.js",
   "./assets/js/webusb-serial-v21.js",
-  "./control.html",
-  "./control.html?v=25.12-project-stability",
-  "./hmi.html",
   "./icons/cursos.png",
   "./icons/icon-144.png",
   "./icons/icon-152.png",
-  "./icons/icon-192.png",
   "./icons/icon-384.png",
   "./icons/icon-512.png",
   "./icons/icon-72.png",
@@ -70,8 +100,6 @@ const APP_SHELL = [
   "./icons/tiktok.png",
   "./icons/tutorial_logicsoft.png",
   "./icons/youtube.png",
-  "./ladder_mobile_compact.html",
-  "./manifest.json",
   "./privacy.html",
   "./service-worker.js",
   "./terms.html"
@@ -92,17 +120,21 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   // La instalación refresca Control en la caché actual sin purgar datos del origen.
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(Promise.all([
+    caches.delete('simuplc-web-v28-android-update-fix'),
+    self.clients.claim()
+  ]));
 });
 
 async function localFallback(request, url) {
-  const direct = await caches.match(request);
+  const cache = await caches.open(CACHE_NAME);
+  const direct = await cache.match(request);
   if (direct) return direct;
   // Las URLs internas suelen llevar ?v=...; la copia precargada no.
   const clean = new Request(url.origin + url.pathname, {method:'GET'});
-  const cleanHit = await caches.match(clean, {ignoreSearch:true});
+  const cleanHit = await cache.match(clean, {ignoreSearch:true});
   if (cleanHit) return cleanHit;
-  if (request.mode === 'navigate') return (await caches.match('./index.html'));
+  if (request.mode === 'navigate') return (await cache.match('./index.html'));
   return Response.error();
 }
 
