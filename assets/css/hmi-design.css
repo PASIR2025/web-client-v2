@@ -267,3 +267,65 @@
 }
 @media(prefers-reduced-motion:no-preference){.stop-cap{transition:transform .09s,box-shadow .09s}}
 .stop-mini{width:22px;background:radial-gradient(circle at 42% 30%,#ff8774,#dc0913 45%,#84000b 68%);border:4px solid #ffcf10;box-sizing:border-box}
+
+/* The drawer overlays the work area without changing canvas coordinates. */
+#hmiHost:not(.hmi-kiosk) .hmi-app-shell:not(.operation-mode) .hmi-editor-layout{
+ grid-template-columns:216px minmax(0,1fr)!important
+}
+@media(max-width:900px){
+ #hmiHost:not(.hmi-kiosk) .hmi-app-shell:not(.operation-mode) .hmi-editor-layout{grid-template-columns:1fr!important}
+}
+#hmiHost#hmiHost #hmiProperties,#hmiHost #hmiQuickDeleteBtn,#hmiHost #hmiOpenSettingsBtn,
+#hmiHost #hmiCanvas .hmi-element-delete-btn,#hmiHost #probeFields select,
+#hmiHost .edit-actions[hidden],#hmiHost .edit-notice[hidden]{display:none!important}
+#hmiHost#hmiHost.hmi-settings-open.hmi-has-selection .hmi-app-shell:not(.operation-mode) #hmiProperties{
+ display:block!important;position:fixed!important;inset:0 0 0 auto!important;width:clamp(305px,33vw,410px)!important;
+ height:100dvh!important;max-height:100dvh!important;max-width:94vw!important;z-index:1000010!important;
+ transform:none!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;
+ overflow:auto!important;overscroll-behavior:contain;box-shadow:-10px 0 26px #0006!important;border-radius:14px 0 0 14px!important;
+ padding:12px 14px max(32px,env(safe-area-inset-bottom))!important
+}
+@media(orientation:portrait){
+ #hmiHost#hmiHost.hmi-settings-open.hmi-has-selection .hmi-app-shell:not(.operation-mode) #hmiProperties{width:clamp(302px,44vw,400px)!important}
+}
+#hmiHost #hmiProperties #hmiPropertiesCloseBtn{display:inline-flex!important;min-height:40px;align-items:center}
+#hmiHost #probeFields{grid-template-columns:1fr!important}
+#hmiHost .edit-actions,#hmiHost .edit-notice,#hmiHost .signal-dialog{
+ background:#152534;color:#ecf6ff;border:1px solid #4b6479;border-radius:14px;box-shadow:0 6px 24px #0007;
+ font:600 14px system-ui;box-sizing:border-box
+}
+#hmiHost .edit-actions,#hmiHost .edit-notice{
+ display:flex;position:fixed;z-index:999975;gap:3px;padding:4px;align-items:center;max-width:98vw
+}
+#hmiHost .edit-notice{left:50%;top:72px;transform:translateX(-50%);padding-left:12px;width:max-content}
+#hmiHost :is(.edit-actions,.edit-notice,.signal-dialog) button,#hmiHost #hmiProperties :is(.edit-number button,.pick-device){
+ background:#263c4e!important;color:#edf7ff!important;min-height:39px!important;border:0!important;
+ border-radius:9px!important;font:600 13px system-ui!important;padding:6px 9px!important;cursor:pointer;width:auto!important
+}
+#hmiHost .edit-actions button:first-child,#hmiHost .signal-dialog button.chosen{background:#076759!important;color:white!important}
+#hmiHost .edit-actions button:last-child{color:#ffb6ae!important}
+#hmiHost .signal-dialog{width:min(350px,93vw);max-height:76dvh;padding:14px;overscroll-behavior:contain;margin:auto}
+#hmiHost .signal-dialog::backdrop{background:#030e1c99}
+#hmiHost .signal-dialog button{display:block;width:100%!important;text-align:left;margin:5px 0;overflow-wrap:anywhere}
+#hmiHost .signal-head{display:flex;position:sticky;top:-14px;background:#152534;align-items:center;justify-content:space-between}
+#hmiHost .signal-head button{width:auto!important}
+#hmiHost .signal-dialog h4{margin:12px 0 6px;color:var(--accent)}
+#hmiHost .signal-dialog input{background:#09131d;color:white;font-size:16px;padding:10px;box-sizing:border-box;width:100%}
+#hmiHost #hmiProperties input.signal-field{cursor:pointer!important;caret-color:transparent;color:var(--accent)!important;
+ background:#101a24 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath stroke='%2350e8be' stroke-width='2' fill='none' d='M3 5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 10px center!important;padding-right:30px!important}
+#hmiHost #hmiProperties .edit-number{display:grid;grid-template-columns:34px minmax(0,1fr) 34px;gap:3px;width:100%}
+#hmiHost #hmiProperties .edit-number input{appearance:textfield;padding:2px!important;text-align:center}
+#hmiHost #hmiProperties .edit-number input::-webkit-inner-spin-button{appearance:none}
+#hmiHost #hmiProperties input.edit-range{accent-color:#50e8be;padding:0!important;min-height:30px!important}
+#hmiHost #hmiProperties .pick-device{color:var(--accent)!important;margin-top:3px}
+#hmiHost #hmiCanvas .hmi-object.edit-target{outline:3px solid #58ffce!important;outline-offset:4px!important;background:#48fcb322!important}
+#hmiHost #hmiProperties :is(#hmiPositionFields,#hmiDimensionFields):not([hidden]){display:grid!important;grid-template-columns:1fr!important}
+#hmiHost #hmiProperties label:has(>input[type=checkbox]){display:flex!important;flex-direction:row!important;align-items:center;gap:8px;min-height:32px}
+#hmiHost #hmiProperties label input[type=checkbox]{width:18px!important;height:18px!important;min-height:18px!important;accent-color:#48d9b4}
+#hmiHost #hmiProperties label:has(>.edit-number[hidden]){display:none!important}
+#hmiHost #hmiProperties .hmi-section:not([open])>:not(summary){display:none!important}
+#hmiHost #hmiProperties .hmi-section summary{color:#c4ebe4;min-height:18px}
+@media(min-width:1100px){
+ #hmiHost#hmiHost.hmi-settings-open.hmi-has-selection .hmi-app-shell:not(.operation-mode) #hmiProperties{width:var(--drawer-width,clamp(330px,30vw,410px))!important}
+ #hmiHost .panel-grip{position:sticky;float:left;top:30%;margin-left:-14px;width:12px;height:110px;cursor:ew-resize;touch-action:none;border-left:4px solid #459a91}
+}
