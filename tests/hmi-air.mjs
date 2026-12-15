@@ -25,3 +25,36 @@ frl.airFrom='missing';
 assert(!solve().get(vertical).retract);
 assert.equal(solve().get(gauge).bar,0);
 console.log('OK pressure, loss of supply, memory, conflict, spring and both cylinder orientations');
+
+frl.airFrom='t';
+valve.ways='32';
+assert.equal(solve('Q1').get(cylinder).status,'TIPO INCOMPATIBLE');
+cylinder.single=vertical.single=true;
+for(const act of [cylinder,vertical]){
+  valve.spring=true;
+  valve.normallyOpen=false;
+  assert(solve('Q1','Q2').get(act).extend);
+  assert(solve().get(act).retract);
+  valve.normallyOpen=true;
+  assert(solve().get(act).extend);
+  assert(solve('Q1').get(act).retract);
+  valve.spring=false;
+  valve.normallyOpen=false;
+  assert(solve('Q1').get(act).extend);
+  assert(solve().get(act).extend);
+  assert(solve('Q2').get(act).retract);
+  assert(solve().get(act).retract);
+  assert(solve('Q1','Q2').get(act).fault);
+  tank.bar=0;
+  assert(solve('Q1').get(act).retract);
+  tank.bar=6;
+}
+const direct={...cylinder,airFrom:'@direct-spring',tag:'Q1',tag2:'Q2'};
+assert(HmiAir.solve([direct],tag=>tag==='Q1',true).get(direct).extend);
+assert(HmiAir.solve([direct],tag=>tag==='Q2',true).get(direct).retract);
+assert(!HmiAir.solve([direct],()=>true,false).get(direct).extend);
+assert(!HmiAir.markup(valve,'V','').includes('M127 24V0H143V24'));
+valve.ways='52';
+assert(HmiAir.markup(valve,'V','').includes('M127 24V0H143V24'));
+assert.equal(solve().get(cylinder).status,'TIPO INCOMPATIBLE');
+console.log('OK 3/2 NC and NO, direct spring, incompatible ports, single and double effect');

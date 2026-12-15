@@ -8,11 +8,15 @@ window.HmiAir=(()=>{
   const cylinder=e=>e.type==='cylinder'||e.type==='cylinder-v';
   const valve=e=>e.type==='solenoid';
   const kind=e=>Object.hasOwn(devices,e.type)||valve(e)||cylinder(e);
+  const three=e=>e?.ways==='32';
+  const single=e=>e.single===true;
+  // The direct spring drive uses the same motion and limit-switch path as a piped valve.
+  const directSpring='@direct-spring';
   const memory=new WeakMap();
   const pressure=e=>Math.min(10,Math.max(0,Number(e.bar??devices[e.type]?.bar)||0));
   function accepts(e,src){
     if(!src||e===src)return false;
-    if(cylinder(e))return valve(src);
+    if(cylinder(e))return valve(src)&&single(e)===three(src);
     if(e.type==='air-frl')return src.type==='air-tank';
     return (valve(e)||e.type==='air-gauge')&&['air-tank','air-frl'].includes(src.type);
   }
@@ -32,14 +36,22 @@ window.HmiAir=(()=>{
         r.fault=r.a&&r.b;
         if(!running)memory.delete(e);
         if(running&&!r.fault&&(mono||r.a||r.b))memory.set(e,r.a);
-        r.forward=memory.get(e)===true;
-        r.status=r.fault?'CONFLICTO A + B':!r.bar?'SIN AIRE':(r.forward?'P → A':'P → B')+' · '+r.bar+' bar';
+        const energized=memory.get(e)===true;
+        r.forward=three(e)&&e.normallyOpen?!energized:energized;
+        r.status=r.fault?'CONFLICTO A + B':!r.bar?'SIN AIRE':(r.forward?'P → A':three(e)?'A → R':'P → B')+' · '+r.bar+' bar';
       }
       if(cylinder(e)&&e.airFrom){
+        if(single(e)&&e.airFrom===directSpring){
+          r.extend=!!(running&&e.tag&&read(e.tag));
+          r.retract=running&&!r.extend;
+          result.set(e,r);
+          return r;
+        }
         r.fault=!!feed?.fault;
-        r.status=!feed?'SIN VÁLVULA':r.fault?'CONFLICTO A + B':!r.bar?'SIN AIRE':'';
+        r.status=!feed?(src?'TIPO INCOMPATIBLE':'SIN VÁLVULA'):r.fault?'CONFLICTO A + B':!r.bar?'SIN AIRE':'';
         r.extend=!!(running&&!r.status&&feed.forward);
-        r.retract=!!(running&&!r.status&&!feed.forward);
+        r.retract=!!(running&&feed&&!r.fault&&((r.bar&&!feed.forward)||(single(e)&&!r.bar)));
+        if(single(e)&&feed&&!r.bar&&!r.fault)r.status='RETORNO POR MUELLE';
       }
       result.set(e,r);
       return r;
@@ -77,6 +89,13 @@ window.HmiAir=(()=>{
       <rect x="9" y="35" width="21" height="6" rx="2" fill="#637582"/><text x="19" y="67" font-size="17" text-anchor="middle" fill="white">${i?(e.spring?'≋':'B'):'A'}</text></g>`).join('')}
       <g stroke="#eef9ff" fill="none" stroke-width="3"><path data-route="A" d="M63 73V41m-6 7 6-7 6 7M85 41V73m-6-7 6 7 6-7"/><path data-route="B" d="M111 73l31-32m-10 1 10-1-1 10M142 73l-31-32m1 10-1-10 10 1"/></g>`
     };
+    if(valve(e)&&three(e)){
+      shapes.solenoid=shapes.solenoid
+        .replace('M127 24V0H143V24','')
+        .replace('<rect x="131" y="91" width="16" height="15"/>','')
+        .replace('M85 41V73m-6-7 6 7 6-7','M85 73V58m-7 0h14')
+        .replace('M111 73l31-32m-10 1 10-1-1 10M142 73l-31-32m1 10-1-10 10 1','M115 41V73m-6-7 6 7 6-7M140 73V58m-7 0h14');
+    }
     return `<svg class="air-shape" viewBox="0 0 200 120" preserveAspectRatio="none"><defs>
     <linearGradient id="${id}" x2="0" y2="1"><stop stop-color="#708799"/><stop offset=".24" stop-color="white"/><stop offset=".58" stop-color="#a7bdcb"/><stop offset=".86" stop-color="#415565"/><stop offset="1" stop-color="#9fb7c9"/></linearGradient>
     <linearGradient id="${id}blue" x2="0" y2="1"><stop stop-color="#134773"/><stop offset=".25" stop-color="#44b5fc"/><stop offset=".68" stop-color="#1664ab"/><stop offset="1" stop-color="#07253b"/></linearGradient></defs>${shapes[e.type]}</svg>
@@ -90,10 +109,36 @@ window.HmiAir=(()=>{
     notice.className='air-hint';notice.hidden=true;notice.onclick=clear;
     dom.host.append(notice);
     const panel=field('airPanel');
+    const style=document.createElement('style');
+    style.textContent=`
+      #hmiHost #hmiPlanBadge::after{content:' · 4.7.1'}
+      #hmiHost #hmiCanvas .air-single .retract-cmd{display:none!important}
+      #hmiHost #hmiCanvas .air-single .hmi-cylinder-barrel i:before{
+        content:"";position:absolute;right:0;top:20%;height:60%;
+        width:calc(90% - var(--cyl-progress) * .9%);
+        background:repeating-linear-gradient(62deg,transparent 0 4px,#e1edf6 4px 6px,transparent 6px 8px)}
+    `;
+    document.head.append(style);
+    const version=field('hmiTools')?.querySelector('strong');
+    if(version)version.textContent=version.textContent.replace('4.7.0','4.7.1');
+    const name=dom.host.querySelector('[data-hmi-add="solenoid"] span');
+    if(name)name.textContent='Electroválvula 3/2 · 5/2';
+    panel.querySelector('strong').insertAdjacentHTML('afterend',`
+      <label>Efecto del cilindro<select id="airEffect"><option value="double">Doble efecto · A y B</option><option value="single">Simple efecto · retorno por muelle</option></select></label>
+      <label>Distribuidor<select id="airWays"><option value="52">5/2 · doble efecto</option><option value="32">3/2 · simple efecto</option></select></label>
+      <label>Posición inicial<select id="airRest"><option value="nc">Normalmente cerrada</option><option value="no">Normalmente abierta</option></select></label>`);
+    field('airSpring').parentElement.firstChild.nodeValue='Accionamiento ';
+    panel.querySelector('.hmi-property-help').textContent='Conecta la salida de aire a P. Une A con A. Para doble efecto también se conecta B. La válvula 3/2 usa un cilindro simple y la 5/2 uno doble.';
     panel.addEventListener('change',ev=>{
       const e=current(),f=ev.target;
       if(!e||!editable())return;
-      if(f.id==='airFrom')e.airFrom=f.value;
+      if(f.id==='airFrom')e.airFrom=f.value||(single(e)?directSpring:'');
+      if(f.id==='airEffect'){
+        e.single=f.value==='single';
+        if(!e.airFrom||e.airFrom===directSpring)e.airFrom=e.single?directSpring:'';
+      }
+      if(f.id==='airWays')e.ways=f.value;
+      if(f.id==='airRest')e.normallyOpen=f.value==='no';
       if(f.id==='airSpring')e.spring=f.value==='spring';
       if(f.id==='airBar')e.bar=Number(f.value);
       save();
@@ -137,6 +182,13 @@ window.HmiAir=(()=>{
   function edit(e,dom){
     field('airPanel').hidden=!kind(e);
     if(!kind(e))return;
+    for(const [id,show,value] of [
+      ['airEffect',cylinder(e),single(e)?'single':'double'],
+      ['airWays',valve(e),three(e)?'32':'52'],
+      ['airRest',valve(e)&&three(e),e.normallyOpen?'no':'nc']]){
+      field(id).parentElement.hidden=!show;
+      field(id).value=value;
+    }
     const hasBar=['air-tank','air-frl'].includes(e.type);
     const bar=field('airBar');
     bar.parentElement.hidden=!hasBar;
@@ -145,17 +197,25 @@ window.HmiAir=(()=>{
     field('airSpring').value=e.spring?'spring':'memory';
     const select=field('airFrom');
     select.parentElement.hidden=e.type==='air-tank';
-    select.parentElement.firstChild.nodeValue=cylinder(e)?'Válvula 5/2 · A y B ':'Alimentación · P ';
+    select.parentElement.firstChild.nodeValue=cylinder(e)?(single(e)?'Válvula 3/2 · A ':'Válvula 5/2 · A y B '):'Alimentación · P ';
     select.replaceChildren(new Option(cylinder(e)?'Mando directo del PLC':'Sin conectar',''));
     items().forEach((src,i)=>{
       if(accepts(e,src))select.add(new Option(src.label+' · #'+(i+1),src.id));
     });
-    select.value=e.airFrom||'';
-    if(e.airFrom&&!select.value)select.add(new Option('Equipo eliminado · sin aire',e.airFrom,true,true));
+    select.value=e.airFrom===directSpring?'':e.airFrom||'';
+    if(e.airFrom&&e.airFrom!==directSpring&&!select.value)select.add(new Option(items().some(s=>s.id===e.airFrom)?'Tipo incompatible · revisa la válvula':'Equipo eliminado · sin aire',e.airFrom,true,true));
     if((!cylinder(e)&&!valve(e))||(cylinder(e)&&e.airFrom)){
       dom.propTag.parentElement.hidden=true;dom.propTag2Wrap.hidden=true;
     }
-    if(valve(e)&&e.spring)dom.propTag2Wrap.hidden=true;
+    if(cylinder(e)&&single(e)&&e.airFrom===directSpring){
+      dom.propTag.parentElement.hidden=false;
+      dom.propTag.parentElement.firstChild.nodeValue='Salida de avance ';
+      dom.propTag2Wrap.hidden=true;
+    }
+    if(valve(e)&&e.spring){
+      dom.propTag2Wrap.hidden=true;
+      dom.propTag.parentElement.firstChild.nodeValue='Solenoide A ';
+    }
   }
   function draw(){
     clear();pins=[];lines=[];
@@ -175,12 +235,13 @@ window.HmiAir=(()=>{
         parent.append(node);pins.push({e,name,out,node});
       }
       if(cylinder(e)){
-        n.classList.toggle('air-linked',!!e.airFrom);
+        n.classList.toggle('air-linked',!!e.airFrom&&e.airFrom!==directSpring);
+        n.classList.toggle('air-single',single(e));
         const body=n.querySelector('.hmi-cylinder-assembly');
-        port('A',false,15,87,body);port('B',false,46,87,body);
+        port('A',false,15,87,body);if(!single(e))port('B',false,46,87,body);
       }else{
         n.classList.add('air-device');
-        if(valve(e)){port('P',false,50,65);port('A',true,32.5,0);port('B',true,67.5,0);}
+        if(valve(e)){port('P',false,50,65);port('A',true,32.5,0);if(!three(e))port('B',true,67.5,0);}
         if(e.type==='air-frl')port('P',false,0,27);
         if(e.type==='air-gauge')port('P',false,50,65);
         if(e.type==='air-frl'||e.type==='air-tank')port('OUT',true,100,e.type==='air-frl'?27:32);
@@ -238,7 +299,7 @@ window.HmiAir=(()=>{
         const node=p.node.closest('.hmi-object');
         const read=node.querySelector('[data-air-reading]');
         if(read){
-          read.textContent=r.status||r.bar+' bar';
+          read.textContent=valve(p.e)?(three(p.e)?'3/2':'5/2')+' · '+r.status:r.bar+' bar';
           read.style.color=r.fault||!r.bar?'#ffae75':'#7de4ff';
           node.querySelector('[data-needle]')?.setAttribute('transform','rotate('+(r.bar*26-130)+')');
           node.querySelectorAll('[data-coil]').forEach((coil,i)=>coil.lastElementChild.previousElementSibling.setAttribute('fill',(i?r.b:r.a)?'#51ff9e':'#617683'));

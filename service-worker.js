@@ -1,5 +1,5 @@
-// WebClient PC · HMI 4.7.0
-const CACHE_NAME = 'simuplc-web-hmi-4.7.0';
+// WebClient PC · HMI 4.7.1
+const CACHE_NAME = 'simuplc-web-hmi-4.7.1';
 const CONTROL_SHELL = [
   "./",
   "./index.html",
@@ -123,7 +123,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   // La instalación refresca Control en la caché actual sin purgar datos del origen.
   event.waitUntil(Promise.all([
-    caches.delete('simuplc-web-hmi-4.6.13'),
+    caches.delete('simuplc-web-hmi-4.7.0'),
     self.clients.claim()
   ]));
 });
