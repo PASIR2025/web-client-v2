@@ -3,7 +3,8 @@ window.HmiHoses=(()=>{
   const key=(e,p)=>e.id+':'+p;
   const cyl=e=>['cylinder','cylinder-v'].includes(e.type);
   const valve=e=>e.type==='solenoid';
-  const ports=e=>cyl(e)?(e.single?['A']:['A','B']):valve(e)?(e.ways==='32'?['P','A','R']:['P','A','B','R','S']):
+  const inline={'air-flow':'Regulador unidireccional','air-check':'Antirretorno','air-quick':'Escape rápido','air-and':'Simultaneidad AND','air-or':'Selectora OR'};
+  const ports=e=>inline[e.type]?(['air-and','air-or'].includes(e.type)?['P','X','OUT']:e.type==='air-quick'?['P','OUT','R']:['P','OUT']):cyl(e)?(e.single?['A']:['A','B']):valve(e)?(e.ways==='32'?['P','A','R']:['P','A','B','R','S']):
     ({'air-tank':['OUT'],'air-frl':['P','OUT'],'air-gauge':['P']})[e.type]||[];
   function initial(elements){
     const edges=[];
@@ -90,10 +91,55 @@ window.HmiHoses=(()=>{
       if(!changed)break;
     }
     for(const e of regulators)if(bar(key(e,'OUT')))arc(key(e,'P'),key(e,'OUT'));
+    // Directional accessories propagate pressure downstream and vent paths upstream.
+    const accessories=elements.filter(e=>inline[e.type]);
+    const capacity=new Map(),release=new Map();
+    const limit=(map,k)=>map.get(root(k))??1;
+    for(let n=0;n<=accessories.length;n++){
+      let changed=false;
+      for(const e of accessories){
+        const p=key(e,'P'),q=key(e,'X'),out=key(e,'OUT');
+        const x=bar(p),y=bar(q),flow=e.type==='air-flow';
+        const throttle=flow?Math.min(100,Math.max(0,Number(e.opening??50)))/100:1;
+        const forward=e.reverseFlow?1:throttle,back=e.reverseFlow?throttle:1;
+        const pressure=e.type==='air-and'?Math.min(x,y):e.type==='air-or'?Math.max(x,y):x;
+        const source=e.type==='air-or'&&y>x?q:p;
+        if(pressure&&forward&&!supply.has(root(out))){
+          feed(out,pressure);capacity.set(root(out),Math.min(limit(capacity,source),forward));
+          arc(source,out);if(e.type==='air-and')arc(q,out);changed=true;
+        }
+        if(flow&&bar(out)&&back&&!supply.has(root(p))){
+          feed(p,bar(out));capacity.set(root(p),Math.min(limit(capacity,out),back));arc(out,p);changed=true;
+        }
+      }
+      if(!changed)break;
+    }
+    for(let n=0;n<=accessories.length;n++){
+      let changed=false;
+      function vent(k,speed){
+        if(!speed||exhaust.has(root(k)))return;
+        exhaust.add(root(k));release.set(root(k),speed);changed=true;
+        if(bar(k))fault.add(root(k));
+      }
+      const free=k=>!adj.has(k)||exhaust.has(root(k));
+      for(const e of accessories){
+        const p=key(e,'P'),q=key(e,'X'),out=key(e,'OUT');
+        if(e.type==='air-flow'){
+          const f=Math.min(100,Math.max(0,Number(e.opening??50)))/100;
+          if(free(p))vent(out,Math.min(limit(release,p),e.reverseFlow?f:1));
+          if(free(out))vent(p,Math.min(limit(release,out),e.reverseFlow?1:f));
+        }
+        if(e.type==='air-quick'&&!bar(p)&&free(key(e,'R')))vent(out,1.45);
+        if(e.type==='air-and'&&(free(p)||free(q)))vent(out,1);
+        if(e.type==='air-or'&&free(p)&&free(q))vent(out,1);
+      }
+      if(!changed)break;
+    }
     const moving=[];
     for(const [e,r] of result){
       if(e.type==='air-tank')continue;
-      if(e.type==='air-frl')r.bar=bar(key(e,'OUT'));
+      if(inline[e.type])r.bar=bar(key(e,'OUT'));
+      else if(e.type==='air-frl')r.bar=bar(key(e,'OUT'));
       else if(!cyl(e))r.bar=bar(key(e,'P'));
       if(valve(e)){
         r.status=r.fault?'CONFLICTO A + B':!r.bar?'SIN AIRE':(r.forward?'P → A':e.ways==='32'?'A → R':'P → B')+' · '+r.bar+' bar';
@@ -106,6 +152,8 @@ window.HmiHoses=(()=>{
         r.status=r.fault?'CONFLICTO':!pa&&!pb&&!e.single?'SIN AIRE':'';
         r.extend=!!(running&&!r.fault&&pa&&(e.single||open(b)));
         r.retract=!!(running&&!r.fault&&!pa&&open(a)&&(e.single||pb));
+        const input=r.extend?a:b,vented=r.extend?b:a;
+        r.factor=(e.single&&r.retract?1:limit(capacity,input))*limit(release,vented);
         if(r.extend&&e.position<100)moving.push(a);
         if(r.retract&&pb&&e.position>0)moving.push(b);
       }
@@ -178,5 +226,5 @@ window.HmiHoses=(()=>{
     const sources=elements.filter(e=>seen.has(e.id+':OUT'));
     return sources.length===1?sources[0]:null;
   }
-  return {controller,slide,rounded,simplify,key,cyl,ports,initial,network,connect,solve};
+  return {inline,controller,slide,rounded,simplify,key,cyl,ports,initial,network,connect,solve};
 })();

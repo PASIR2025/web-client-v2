@@ -5,6 +5,8 @@ window.HmiAir=(()=>{
     'air-frl':{label:'MANTENIMIENTO',w:206,h:180,bar:6,tag:''},
     'air-gauge':{label:'MANÓMETRO',w:142,h:157,tag:''}
   };
+  const accessories=window.HmiHoses?.inline||{};
+  for(const [type,label] of Object.entries(accessories))devices[type]={label,w:180,h:115,tag:'',opening:50};
   const cylinder=e=>e.type==='cylinder'||e.type==='cylinder-v';
   const valve=e=>e.type==='solenoid';
   const kind=e=>Object.hasOwn(devices,e.type)||valve(e)||cylinder(e);
@@ -90,6 +92,18 @@ window.HmiAir=(()=>{
       <rect x="9" y="35" width="21" height="6" rx="2" fill="#637582"/><text x="19" y="67" font-size="17" text-anchor="middle" fill="white">${i?(e.spring?'≋':'B'):'A'}</text></g>`).join('')}
       <g stroke="#eef9ff" fill="none" stroke-width="3"><path data-route="A" d="M63 73V41m-6 7 6-7 6 7M85 41V73m-6-7 6 7 6-7"/><path data-route="B" d="M111 73l31-32m-10 1 10-1-1 10M142 73l-31-32m1 10-1-10 10 1"/></g>`
     };
+    if(accessories[e.type]){
+      const symbol={'air-and':'AND','air-or':'OR','air-check':'▷│','air-quick':'→ R','air-flow':e.reverseFlow?'← %':'% →'}[e.type];
+      const logic=HmiHoses.ports(e).includes('X');
+      shapes[e.type]=`<g stroke="#06192b" stroke-width="3" fill="${metal}">
+        <rect x="0" y="${logic?13:33}" width="42" height="18" rx="4"/>
+        ${logic?'<rect y="54" width="42" height="18" rx="4"/>':''}
+        <rect x="156" y="33" width="44" height="18" rx="4"/>
+        ${e.type==='air-quick'?'<rect x="89" y="62" width="22" height="23" rx="4"/>':''}
+        <rect x="27" y="5" width="146" height="72" rx="14"/>
+        <rect x="40" y="15" width="120" height="51" rx="8" fill="#132c40"/>
+        <text x="100" y="52" text-anchor="middle" font-size="31" font-weight="800" stroke="none" fill="#75e4ff">${symbol}</text></g>`;
+    }
     if(valve(e)&&three(e)){
       shapes.solenoid=shapes.solenoid
         .replace('M127 24V0H143V24','')
@@ -112,6 +126,9 @@ window.HmiAir=(()=>{
     dom.host.append(notice);
     const panel=field('airPanel');
     panel.insertAdjacentHTML('beforeend','<label>Vista neumática<select id="airView"><option value="teach">Didáctica</option><option value="clean">Limpia</option><option value="debug">Diagnóstico</option></select></label>');
+    panel.insertAdjacentHTML('beforeend',`<div id="flowFields"><label>Apertura <output id="flowValue"></output><input type="range" min="0" max="100" id="flowOpening"></label><label>Regular<select id="flowDir"><option value="in">P → OUT · entrada</option><option value="out">OUT → P · retorno</option></select></label></div>
+      <label id="returnField">Velocidad de retroceso (% por segundo)<input type="range" min="5" max="300" id="returnRate"><output id="returnValue"></output></label>`);
+    for(const [id,out] of [['returnRate','returnValue'],['flowOpening','flowValue']])field(id).oninput=()=>field(out).value=field(id).value;
     const control=document.createElement('div');
     control.className='air-adjust';control.hidden=true;
     control.innerHTML='<label><span></span> <output></output><input type="range" min="0" max="10" step=".5"></label><button type="button">Listo</button>';
@@ -123,7 +140,7 @@ window.HmiAir=(()=>{
       if(projectOf().mode==='design'||!net)return;
       const id=ev.target.closest('.hmi-object')?.dataset.id;
       const device=items().find(e=>e.id===id);
-      if(!device||!Object.hasOwn(devices,device.type))return;
+      if(!device||accessories[device.type]||!Object.hasOwn(devices,device.type))return;
       ev.preventDefault();ev.stopImmediatePropagation();
       const source=device.type==='air-gauge'?HmiHoses.controller(items(),net,id):device;
       const slider=control.querySelector('input'),output=control.querySelector('output');
@@ -136,7 +153,7 @@ window.HmiAir=(()=>{
     },true);
     const style=document.createElement('style');
     style.textContent=`
-      #hmiHost #hmiPlanBadge::after{content:' · 4.7.4'}
+      #hmiHost #hmiPlanBadge::after{content:' · 4.7.5'}
       #hmiHost #hmiCanvas .air-single .retract-cmd{display:none!important}
       #hmiHost #hmiCanvas .air-single .hmi-cylinder-barrel i:before{
         content:"";position:absolute;right:0;top:20%;height:60%;
@@ -145,7 +162,7 @@ window.HmiAir=(()=>{
     `;
     document.head.append(style);
     const version=field('hmiTools')?.querySelector('strong');
-    if(version)version.textContent=version.textContent.replace('4.7.0','4.7.4');
+    if(version)version.textContent=version.textContent.replace('4.7.0','4.7.5');
     const name=dom.host.querySelector('[data-hmi-add="solenoid"] span');
     if(name)name.textContent='Electroválvula 3/2 · 5/2';
     panel.querySelector('strong').insertAdjacentHTML('afterend',`
@@ -172,6 +189,9 @@ window.HmiAir=(()=>{
       if(f.id==='airWays')e.ways=f.value;
       if(f.id==='airRest')e.normallyOpen=f.value==='no';
       if(f.id==='airSpring')e.spring=f.value==='spring';
+      if(f.id==='returnRate')e.returnSpeed=+f.value;
+      if(f.id==='flowDir')e.reverseFlow=f.value==='out';
+      if(f.id==='flowOpening')e.opening=+f.value;
       if(f.id==='airView')projectOf().airView=f.value;
       if(f.id==='airBar')e.bar=Number(f.value);
       save();
@@ -201,6 +221,22 @@ window.HmiAir=(()=>{
     action('Listo',clear);
     dom.host.addEventListener('pointerdown',ev=>{
       if(!editable()||header.contains(ev.target)||notice.contains(ev.target))return;
+      const sensor=ev.target.closest('.magnet-grip')?.parentElement;
+      if(sensor){
+        const e=items().find(x=>x.id===sensor.closest('.hmi-object').dataset.id);
+        const body=sensor.closest('.hmi-cylinder-assembly'),ret=sensor.classList.contains('retract');
+        const rect=body.getBoundingClientRect(),vertical=rect.height>rect.width;
+        const start=vertical?ev.clientY:ev.clientX,base=Number(ret?e.retractSensorPos:e.extendSensorPos);
+        const angle=((Number(e.rotation)||0)+(e.type==='cylinder-v'?90:0)+360)%360;
+        ev.preventDefault();ev.stopImmediatePropagation();
+        drag(ev,(_,event)=>{
+          const delta=((vertical?event.clientY:event.clientX)-start)/(vertical?rect.height:rect.width);
+          const value=Math.round(Math.max(ret?0:55,Math.min(ret?45:100,base+delta*100/.43*(angle>=180?-1:1))));
+          e[ret?'retractSensorPos':'extendSensorPos']=value;
+          body.style.setProperty(ret?'--cyl-sensor-ret':'--cyl-sensor-ext',(6+value*.43)+'%');
+        });
+        return;
+      }
       const hit=ev.target.closest('[data-air-port],[data-hose],[data-tee],[data-grip]');
       if(!hit){clear();return;}
       ev.preventDefault();ev.stopImmediatePropagation();
@@ -282,7 +318,7 @@ window.HmiAir=(()=>{
     function update(e){
       if(e.pointerId!==ev.pointerId||!editable())return;
       if(!moved&&Math.hypot(e.clientX-ev.clientX,e.clientY-ev.clientY)<4)return;
-      moved=true;move(local(e));
+      moved=true;move(local(e),e);
     }
     function end(e){
       if(e.pointerId!==ev.pointerId)return;
@@ -329,7 +365,7 @@ window.HmiAir=(()=>{
   }
   function edit(e,dom){
     field('airPanel').hidden=!kind(e);
-    if(!kind(e))return;
+    if(!kind(e)){field('hmiPropMotionSpeed').closest('label').firstChild.nodeValue='Velocidad del movimiento ';return;}
     for(const [id,show,value] of [
       ['airEffect',cylinder(e),single(e)?'single':'double'],
       ['airWays',valve(e),three(e)?'32':'52'],
@@ -337,6 +373,12 @@ window.HmiAir=(()=>{
       field(id).parentElement.hidden=!show;
       field(id).value=value;
     }
+    field('flowFields').hidden=e.type!=='air-flow';
+    field('flowDir').value=e.reverseFlow?'out':'in';
+    field('flowOpening').value=field('flowValue').value=e.opening??50;
+    field('returnField').hidden=!cylinder(e);
+    field('returnRate').value=field('returnValue').value=e.returnSpeed??e.speed??72;
+    field('hmiPropMotionSpeed').closest('label').firstChild.nodeValue=cylinder(e)?'Velocidad de avance (% por segundo) ':'Velocidad del movimiento ';
     field('airView').value=projectOf().airView||'teach';
     const hasBar=['air-tank','air-frl'].includes(e.type);
     const bar=field('airBar');
@@ -345,7 +387,7 @@ window.HmiAir=(()=>{
     field('airSpring').parentElement.hidden=!valve(e);
     field('airSpring').value=e.spring?'spring':'memory';
     const select=field('airFrom');
-    select.parentElement.hidden=e.type==='air-tank';
+    select.parentElement.hidden=e.type==='air-tank'||!!accessories[e.type];
     select.parentElement.firstChild.nodeValue=cylinder(e)?(single(e)?'Válvula 3/2 · A ':'Válvula 5/2 · A y B '):'Alimentación · P ';
     select.replaceChildren(new Option(cylinder(e)?'Mando directo del PLC':'Sin conectar',''));
     items().forEach((src,i)=>{
@@ -396,10 +438,20 @@ window.HmiAir=(()=>{
         n.classList.toggle('air-linked',!!e.airFrom&&e.airFrom!==directSpring);
         n.classList.toggle('air-single',single(e));
         const body=n.querySelector('.hmi-cylinder-assembly');
+        if(editable())for(const sensor of body.querySelectorAll('.hmi-cylinder-sensor')){
+          const grip=document.createElement('i');
+          grip.className='magnet-grip';grip.title='Deslizar sensor magnético';sensor.append(grip);
+        }
         port('A',false,15,87,body);if(!single(e))port('B',false,46,87,body);
       }else{
         n.classList.add('air-device');
         if(valve(e)){port('P',false,50,65);port('A',true,32.5,0);port('R',false,30,57);if(!three(e)){port('B',true,67.5,0);port('S',false,70,57);}}
+        if(accessories[e.type]){
+          const logic=HmiHoses.ports(e).includes('X');
+          port('P',false,0,logic?13:25);port('OUT',true,100,25);
+          if(logic)port('X',false,0,38);
+          if(e.type==='air-quick')port('R',false,50,51);
+        }
         if(e.type==='air-frl')port('P',false,0,27);
         if(e.type==='air-gauge')port('P',false,50,65);
         if(e.type==='air-frl'||e.type==='air-tank')port('OUT',true,100,e.type==='air-frl'?27:32);

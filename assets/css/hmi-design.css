@@ -415,3 +415,11 @@
 #hmiHost .air-adjust button{background:#067765;border:0;border-radius:8px;color:white;padding:12px}
 #hmiHost #hmiCanvas[data-air-view=clean] .air-device:not(.air-alert) .air-caption,#hmiHost #hmiCanvas[data-air-view=clean] .hmi-cylinder .hmi-object-label{display:none!important}
 #hmiHost #hmiCanvas[data-air-view=debug] .hmi-cylinder .hmi-cylinder-state{display:block!important}
+#hmiHost #hmiCanvas .hmi-cylinder-sensor.retract{left:var(--cyl-sensor-ret)!important}
+#hmiHost #hmiCanvas .hmi-cylinder-sensor.extend{left:var(--cyl-sensor-ext)!important}
+#hmiHost #hmiCanvas .hmi-cylinder-sensor{translate:-50% 0}
+#hmiHost #hmiCanvas .magnet-grip{position:absolute;left:50%;translate:-50% 0;top:100%;height:17px;width:19px;cursor:grab;touch-action:none;pointer-events:auto!important;background:linear-gradient(90deg,#243b4c,#b9d3df,#35495e);border:1px solid #102436;border-radius:4px}
+#hmiHost #hmiCanvas .magnet-grip:after{content:"";position:absolute;inset:4px 6px;border-radius:3px;background:#263b48}
+#hmiHost #hmiCanvas .on .magnet-grip:after{background:#3aff89}
+#hmiHost #hmiCanvas .hmi-cylinder-barrel i:after{transition:left 48ms linear}
+#hmiHost #hmiSound{font-size:17px;min-width:35px;padding:4px}

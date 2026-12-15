@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+globalThis.window=globalThis;
+await import('../assets/js/hmi-hoses.js');
+await import('../assets/js/hmi-air.js');
+const t={type:'air-tank',bar:6,id:'t'},u={...t,id:'u',bar:4};
+const v={type:'solenoid',spring:true,tag:'Q1',id:'v'};
+const c={type:'cylinder',airFrom:'@hoses',position:50,id:'c'};
+const a={type:'air-flow',opening:25,id:'a'};
+const els=[t,u,v,a,c];
+const edges=[['t:OUT','v:P'],['v:A','a:P'],['a:OUT','c:A'],['v:B','c:B']];
+function run(on=true){
+  const result=HmiAir.solve(els,()=>on,true);
+  HmiHoses.solve(els,{edges:edges.map(([a,b])=>({a,b}))},result,true);
+  return result.get(c);
+}
+assert.equal(run().factor,.25);
+assert.equal(run(false).factor,1);
+a.reverseFlow=true;
+assert.equal(run().factor,1);
+assert.equal(run(false).factor,.25);
+a.opening=0;
+assert.equal(run(false).retract,false);
+a.type='air-check';
+assert.ok(run().extend);
+assert.equal(run(false).retract,false);
+a.type='air-quick';
+assert.ok(run(false).retract);
+assert.ok(run(false).factor>1);
+a.type='air-and';
+assert.equal(run().extend,false);
+edges.push(['u:OUT','a:X']);
+assert.equal(run().bar,4);
+assert.ok(run().extend);
+a.type='air-or';
+assert.equal(run().bar,6);
+u.bar=0;
+assert.ok(run().extend);
+console.log('OK · Caudal, bloqueo, escape rápido, AND y OR');

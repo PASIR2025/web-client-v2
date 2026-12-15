@@ -1,10 +1,10 @@
-// WebClient PC · HMI 4.7.4
-const CACHE_NAME = 'simuplc-web-hmi-4.7.4';
+// WebClient PC · HMI 4.7.5
+const CACHE_NAME = 'simuplc-web-hmi-4.7.5';
 const CONTROL_SHELL = [
   "./",
   "./index.html",
   "./control.html",
-  "./control.html?v=25.12-project-stability",
+  "./control.html?v=25.12-audio475",
   "./ladder_mobile_compact.html",
   "./ladder_mobile_compact.html?v=25.2",
   "./assets/css/edit-tools.css",
@@ -50,7 +50,8 @@ const CONTROL_SHELL = [
   "./assets/js/core/plc-profile-ui.js?v=16",
   "./assets/js/hmi-processes-v435.js",
   "./assets/js/hmi-network-v440.js",
-  "./assets/js/hmi-air.js?v=473",
+  "./assets/js/hmi-air.js?v=475",
+  "./assets/js/machine-audio.js",
   "./assets/js/hmi-hoses.js",
   "./assets/css/hmi-conveyor-v460.css",
   "./assets/js/hmi-liquid-v467.js?v=4613",
@@ -62,8 +63,8 @@ const CONTROL_SHELL = [
   "./assets/js/hmi-global-control-v23.js?v=25",
   "./assets/js/core/unified-project-manager-v19.js?v=25.1",
   "./assets/js/core/pdf-composer-v25.js?v=25.4",
-  "./assets/css/hmi-design.css?v=473",
-  "./assets/js/hmi-editor.js?v=473",
+  "./assets/css/hmi-design.css?v=475",
+  "./assets/js/hmi-editor.js?v=475",
   "./assets/js/hmi-design.js?v=412b",
   "./assets/js/ladder/ladder-wiring-service.js",
   "./assets/js/ladder/ladder-documentation-service.js",

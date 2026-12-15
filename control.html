@@ -2238,6 +2238,7 @@ body.solid-earth #paper #wires .wire:is(.protective-earth,.pe-live){stroke-dasha
       <button id="rotateBtn" class="tool icon" title="Rotar 90°">↻</button>
       <button id="undoBtn" class="tool icon" title="Deshacer">↶</button>
       <button id="redoBtn" class="tool icon" title="Rehacer">↷</button>
+      <button id="controlSound" class="tool icon" type="button">🔊</button>
       <button id="runBtn" class="tool icon sim-toggle" title="Iniciar simulación" aria-label="Iniciar simulación">▶</button>
       <button id="saveBtn" class="tool icon primary" title="Guardar / Exportar">💾</button>
       <button id="editorSettingsBtn" class="tool" type="button" title="Preferencias del editor">🎛 Preferencias</button>
@@ -3635,6 +3636,30 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
       src:setSig(state._src),ret:setSig(state._ret),tsrc:setSig(state._transformerSrc),tret:setSig(state._transformerRet),pe:setSig(state._pe),star:setSig(state._star),sc:state.shortCircuit?String(state.shortCircuit.type||state.shortCircuit.message||'1'):''
     });
   }
+  // Share the audio context with the HMI even when this frame is hidden.
+  function connectAudio(){
+    const audio=window.parent.MachineAudio;
+    if(!audio)return;
+    audio.attach(document.getElementById('controlSound'));
+    let wasRunning=false;
+    setInterval(()=>{
+      const running=state.mode==='simulate';
+      if(!running&&!wasRunning)return;
+      wasRunning=running;
+      for(const e of state.elements){
+        const p=part(e.type);
+        if(!p)continue;
+        const play=(type,value)=>audio.sample('control',e,type,value,running);
+        if(p.motor)play('motor',e.motorRunning?Number(e.motorSpeedRatio)||1:0);
+        else if(p.load==='coil')play('coil',!!e.energized);
+        else if(p.switchMode==='toggle')play('breaker',!!e.active);
+        else if(p.selectorPositions)play('selector',e.switchPosition);
+        else if(p.operator)play('button',!!e.active);
+      }
+    },35);
+  }
+  if(window.parent.MachineAudio)connectAudio();
+  else window.parent.addEventListener('load',connectAudio,{once:true});
   function updateSimulationVisualsNow(){
     if(state.mode!=='simulate'){return false;}
     const deviceNodes=new Map();d.paper.querySelectorAll('.device[data-id]').forEach(n=>deviceNodes.set(String(n.dataset.id),n));

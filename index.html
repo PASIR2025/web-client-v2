@@ -3884,7 +3884,7 @@ body.mode-control #editorSelectBtn{display:none!important}
 </div>
 
 <div id="controlHost" aria-hidden="true">
-  <iframe id="controlFrame" title="Circuito de Control" src="control.html?v=25.12-project-stability"></iframe>
+  <iframe id="controlFrame" title="Circuito de Control" src="control.html?v=25.12-audio475"></iframe>
 </div>
 
 <!-- Editor HMI V1: diseño y operación de una plantilla de arranque/parada -->
@@ -3913,6 +3913,7 @@ body.mode-control #editorSelectBtn{display:none!important}
 <label id="processTempo" title="Solo cambia el ritmo del proceso. Los temporizadores del PLC siguen en tiempo real.">Proceso
 <select id="processRate" aria-label="Velocidad del proceso simulado">
 <option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<button class="hmi-toolbar-btn" type="button" id="hmiSound">🔊</button>
 <button class="hmi-toolbar-btn" type="button" id="hmiMore" aria-expanded="false" aria-controls="hmiTools" aria-label="Configuración HMI" title="Configuración HMI">⚙</button>
 <button class="hmi-toolbar-btn hmi-stop-btn" id="hmiStopBtn" type="button">⏸ Pausa</button>
 <button class="hmi-toolbar-btn" id="hmiToggleUiBtn" title="Pantalla completa" aria-label="Pantalla completa" type="button">⛶ Pantalla HMI</button>
@@ -3920,7 +3921,7 @@ body.mode-control #editorSelectBtn{display:none!important}
 <div class="hmi-connection-badge offline" id="hmiConnectionBadge"><span></span> Simulación detenida</div>
 </div>
 <div id="hmiTools" hidden>
-<strong>Área de trabajo · HMI 4.7.4</strong>
+<strong>Área de trabajo · HMI 4.7.5</strong>
 <form id="hmiSurface">
 <label>Modalidad<select id="hmiSurfaceMode">
 <option value="screen">Pantalla HMI</option><option value="process">Procesos · área extensible</option>
@@ -4031,6 +4032,11 @@ body.mode-control #editorSelectBtn{display:none!important}
 <div class="hmi-library-category">Neumática · Válvulas</div>
 <div class="hmi-library-grid">
 <button class="hmi-component-add hmi-pro-item" data-hmi-add="solenoid" data-hmi-pro="1" type="button"><b>▰</b><span>Electroválvula 5/2</span></button>
+<button class="hmi-component-add hmi-pro-item" data-hmi-add="air-flow" data-hmi-pro="1" type="button"><b>↗ %</b><span>Regulador de caudal</span></button>
+<button class="hmi-component-add hmi-pro-item" data-hmi-add="air-check" data-hmi-pro="1" type="button"><b>▷│</b><span>Antirretorno</span></button>
+<button class="hmi-component-add hmi-pro-item" data-hmi-add="air-quick" data-hmi-pro="1" type="button"><b>→ R</b><span>Escape rápido</span></button>
+<button class="hmi-component-add hmi-pro-item" data-hmi-add="air-and" data-hmi-pro="1" type="button"><b>AND</b><span>Lógica AND</span></button>
+<button class="hmi-component-add hmi-pro-item" data-hmi-add="air-or" data-hmi-pro="1" type="button"><b>OR</b><span>Lógica OR</span></button>
 </div>
 <div class="hmi-library-category">Procesos industriales</div>
 <div class="hmi-library-grid">
@@ -18690,8 +18696,9 @@ body.mode-hmi #hmiHost{top:0!important}
 #hmiHost #probeStatus{grid-column:1/-1;font-size:12px;line-height:1.35;color:inherit}
 </style>
 <script src="./assets/js/hmi-processes-v435.js"></script>
+<script src="./assets/js/machine-audio.js"></script>
 <script src="./assets/js/hmi-hoses.js"></script>
-<script src="./assets/js/hmi-air.js?v=473"></script>
+<script src="./assets/js/hmi-air.js?v=475"></script>
 <script src="./assets/js/hmi-network-v440.js"></script>
 <link rel="stylesheet" href="./assets/css/hmi-conveyor-v460.css">
 <script src="./assets/js/hmi-liquid-v467.js?v=4613"></script>
@@ -18728,7 +18735,7 @@ body.mode-hmi #hmiHost{top:0!important}
 #hmiHost #pipeTools[hidden],#hmiHost #pipeTools button[hidden]{display:none!important}
 #pipeTools button{border:0;border-radius:7px;background:#dcf6ff;color:#123245;padding:7px;cursor:pointer}
 </style>
-<script src="./assets/js/hmi-editor.js?v=473"></script>
+<script src="./assets/js/hmi-editor.js?v=475"></script>
 <script id="simuplc-hmi-v1-script">
 (function(){
   'use strict';
@@ -18801,7 +18808,7 @@ body.mode-hmi #hmiHost{top:0!important}
     tank:2,
     valve:2
   };
-  const HMI_PRO_ONLY_TYPES=['air-tank','air-frl','air-gauge','counter-display','universal-sensor','photo-sensor','limit-sensor','cylinder','cylinder-v','solenoid','conveyor','box','analog-sensor','analog-setpoint','analog-display','analog-bar','analog-gauge','analog-motor','analog-pump','analog-valve','analog-tank','vertical-door'];
+  const HMI_PRO_ONLY_TYPES=['air-flow','air-check','air-quick','air-and','air-or','air-tank','air-frl','air-gauge','counter-display','universal-sensor','photo-sensor','limit-sensor','cylinder','cylinder-v','solenoid','conveyor','box','analog-sensor','analog-setpoint','analog-display','analog-bar','analog-gauge','analog-motor','analog-pump','analog-valve','analog-tank','vertical-door'];
   const HMI_DECORATIVE_TYPES=['text','title','status'];
   const HMI_PRO_TEMPLATES=['conveyor-ejector','piston-seq-aabb','piston-seq-abab','box-counter','pid-level'];
 
@@ -19583,10 +19590,14 @@ body.mode-hmi #hmiHost{top:0!important}
       const supply=pneumatics.get(el)?.bar;
       // Approximate supervised exercise: rated cylinder travel speed at 6 bar.
       const factor=el.airFrom&&supply&&!(el.single&&retract)?clamp(supply/6,.08,1.5):1;
-      const motionSpeed=clamp(Number(el.speed)||72,5,300)*factor;
+      const targetSpeed=retract?el.returnSpeed??el.speed:el.speed;
+      const baseSpeed=clamp(Number(targetSpeed)||72,5,300)*factor*(pneumatics.get(el)?.factor??1);
+      // Short cushioning zone near the end of the stroke.
+      const remaining=extend?100-previous:previous;
+      const motionSpeed=baseSpeed*(remaining<6 ? .55+.45*remaining/6 : 1);
       if(extend&&!retract)next=clamp(previous+motionSpeed*dt,0,100);else if(retract&&!extend)next=clamp(previous-motionSpeed*dt,0,100);
       if(Math.abs(next-previous)>.001){el.position=next;changed=true;}
-      const retractPoint=clamp(Number(el.retractSensorPos)||12,0,45),extendPoint=clamp(Number(el.extendSensorPos)||88,55,100);
+      const retractPoint=clamp(Number(el.retractSensorPos??12),0,45),extendPoint=clamp(Number(el.extendSensorPos)||88,55,100);
       if(el.tag3)setProcessInput(el.tag3,contactSignal(el.retractSensorSignal,next<=retractPoint),false);if(el.tag4)setProcessInput(el.tag4,contactSignal(el.extendSensorSignal,next>=extendPoint),false);
       const travel=(next-previous)/100*(el.type==='cylinder-v'?el.h*.42:el.w*.42);
       if(travel>0){const axis=cylinderAxis(el);project.elements.filter(e=>e.type==='box').forEach(function(box){if(cylinderPushesBox(el,box,previous,next)){box.x=clamp(box.x+axis.x*travel,0,CANVAS_W-box.w);box.y=clamp(box.y+axis.y*travel,24,CANVAS_H-box.h);changed=true;}});}
@@ -19871,7 +19882,7 @@ body.mode-hmi #hmiHost{top:0!important}
     if(el.type==='universal-sensor')return '<div class="hmi-universal-body"><div class="hmi-universal-head"></div><div class="hmi-universal-led"></div><div class="hmi-universal-base"></div></div><div class="hmi-object-label">'+safeLabel+'</div>'+variableMarkup([{tag:el.tag,slot:'tag',el:el}])+'<div class="hmi-sensor-source" data-sensor-source>INACTIVO</div>';
     if(el.type==='photo-sensor')return '<div class="hmi-photo-body"><i></i><span class="hmi-photo-beam"></span></div><div class="hmi-object-label">'+safeLabel+'</div>'+variableMarkup([{tag:el.tag,slot:'tag',el:el}])+'<div class="hmi-sensor-source" data-sensor-source>INACTIVO</div>';
     if(el.type==='limit-sensor')return '<div class="hmi-limit-body"><i></i><b></b></div><div class="hmi-object-label">'+safeLabel+'</div>'+variableMarkup([{tag:el.tag,slot:'tag',el:el}])+'<div class="hmi-sensor-source" data-sensor-source>INACTIVO</div>';
-    if(el.type==='cylinder'||el.type==='cylinder-v'){const cp=clamp(el.position,0,100),rodLength=14+cp*.42,headX=52+cp*.42,retPos=clamp(el.retractSensorPos,2,48),extPos=clamp(el.extendSensorPos,52,98);return '<div class="hmi-cylinder-assembly" style="--cyl-progress:'+cp+';--cyl-rod-length:'+rodLength+'%;--cyl-head-x:'+headX+'%;--cyl-sensor-ret:'+retPos+'%;--cyl-sensor-ext:'+extPos+'%"><div class="hmi-cylinder-rear-cap"></div><div class="hmi-cylinder-barrel"><i></i></div><div class="hmi-cylinder-port port-a"></div><div class="hmi-cylinder-port port-b"></div><span class="hmi-cylinder-command extend-cmd hmi-variable-chip" data-variable-tag="'+escapeHtml(el.tag)+'" data-variable-slot="tag" style="'+slotStyle(el,'tag')+'"><small>EXT</small><b>'+escapeHtml(el.tag||'Q EXT')+'</b></span><span class="hmi-cylinder-command retract-cmd hmi-variable-chip" data-variable-tag="'+escapeHtml(el.tag2)+'" data-variable-slot="tag2" style="'+slotStyle(el,'tag2')+'"><small>RET</small><b>'+escapeHtml(el.tag2||'Q RET')+'</b></span><div class="hmi-cylinder-front-cap"></div><div class="hmi-cylinder-rod"></div><div class="hmi-cylinder-rod-end"><i></i></div><span class="hmi-cylinder-sensor retract hmi-variable-chip" data-variable-tag="'+escapeHtml(el.tag3)+'" data-variable-slot="tag3" style="'+slotStyle(el,'tag3')+'">'+escapeHtml(el.tag3||'I RET')+'</span><span class="hmi-cylinder-sensor extend hmi-variable-chip" data-variable-tag="'+escapeHtml(el.tag4)+'" data-variable-slot="tag4" style="'+slotStyle(el,'tag4')+'">'+escapeHtml(el.tag4||'I EXT')+'</span></div><div class="hmi-object-label">'+safeLabel+'</div><div class="hmi-cylinder-state">RETRAÍDO</div>';}
+    if(el.type==='cylinder'||el.type==='cylinder-v'){const cp=clamp(el.position,0,100),rodLength=14+cp*.42,headX=52+cp*.42,retPos=6+.43*clamp(el.retractSensorPos,0,45),extPos=6+.43*clamp(el.extendSensorPos,55,100);return '<div class="hmi-cylinder-assembly" style="--cyl-progress:'+cp+';--cyl-rod-length:'+rodLength+'%;--cyl-head-x:'+headX+'%;--cyl-sensor-ret:'+retPos+'%;--cyl-sensor-ext:'+extPos+'%"><div class="hmi-cylinder-rear-cap"></div><div class="hmi-cylinder-barrel"><i></i></div><div class="hmi-cylinder-port port-a"></div><div class="hmi-cylinder-port port-b"></div><span class="hmi-cylinder-command extend-cmd hmi-variable-chip" data-variable-tag="'+escapeHtml(el.tag)+'" data-variable-slot="tag" style="'+slotStyle(el,'tag')+'"><small>EXT</small><b>'+escapeHtml(el.tag||'Q EXT')+'</b></span><span class="hmi-cylinder-command retract-cmd hmi-variable-chip" data-variable-tag="'+escapeHtml(el.tag2)+'" data-variable-slot="tag2" style="'+slotStyle(el,'tag2')+'"><small>RET</small><b>'+escapeHtml(el.tag2||'Q RET')+'</b></span><div class="hmi-cylinder-front-cap"></div><div class="hmi-cylinder-rod"></div><div class="hmi-cylinder-rod-end"><i></i></div><span class="hmi-cylinder-sensor retract hmi-variable-chip" data-variable-tag="'+escapeHtml(el.tag3)+'" data-variable-slot="tag3" style="'+slotStyle(el,'tag3')+'">'+escapeHtml(el.tag3||'I RET')+'</span><span class="hmi-cylinder-sensor extend hmi-variable-chip" data-variable-tag="'+escapeHtml(el.tag4)+'" data-variable-slot="tag4" style="'+slotStyle(el,'tag4')+'">'+escapeHtml(el.tag4||'I EXT')+'</span></div><div class="hmi-object-label">'+safeLabel+'</div><div class="hmi-cylinder-state">RETRAÍDO</div>';}
     if(el.type==='solenoid')return HmiAir.markup(el,safeLabel,variableMarkup([{tag:el.tag,slot:'tag',el},{tag:el.spring?'':el.tag2,slot:'tag2',el}]));
     if(el.type==='conveyor'){const sensors=[['tag2',25],['tag3',50],['tag4',75]].map(function(cfg,idx){const tag=cleanTag(el[cfg[0]]);if(!tag)return '';return '<span class="hmi-conveyor-sensor s'+(idx+1)+'" data-conveyor-sensor="'+escapeHtml(tag)+'" style="'+conveyorSensorStyle(el,cfg[1])+'"><i></i><b>'+escapeHtml(tag)+'</b></span>';}).join('');return '<div class="hmi-conveyor-frame"><div class="hmi-conveyor-belt"></div>'+sensors+'</div><div class="hmi-object-label">'+safeLabel+'</div><div class="hmi-conveyor-state">DETENIDA</div>'+variableMarkup([{tag:el.motorId?'':el.tag,slot:'tag',el:el},{tag:el.tag2,slot:'tag2',el:el},{tag:el.tag3,slot:'tag3',el:el},{tag:el.tag4,slot:'tag4',el:el}])+''; }
     if(el.type==='box')return '<div class="hmi-box-shape"><span></span><i></i></div><div class="hmi-object-label">'+safeLabel+'</div>';
@@ -20735,6 +20746,7 @@ body.mode-hmi #hmiHost{top:0!important}
     if(rod){rod.style.width=rodLength+'%';rod.style.willChange='width';}
     if(head){head.style.left=headX+'%';head.style.willChange='left';}
     const extending=extend&&!retract&&p<100,retracting=retract&&!extend&&p>0;
+    MachineAudio.sample('hmi',el,'cylinder',extending?1:retracting?-1:0,!hardStopped&&!simulationPaused&&(simulationRunning||state?.simulationOn));
     node.classList.toggle('extending',extending);node.classList.toggle('retracting',retracting);node.classList.toggle('fault',extend&&retract);node.classList.toggle('extended',p>=98);node.classList.toggle('retracted',p<=2);node.classList.toggle('moving',extending||retracting);
     const st=node.querySelector('.hmi-cylinder-state');if(st)st.textContent=extend&&retract?'FALLA Q DOBLE':(p>=98?'EXTENDIDO':(p<=2?'RETRAÍDO':(extending?'EXTENDIENDO '+Math.round(p)+'%':(retracting?'RETRAYENDO '+Math.round(p)+'%':'EN POSICIÓN '+Math.round(p)+'%'))));
     if(st&&air.status)st.textContent=air.status;
@@ -20775,6 +20787,8 @@ body.mode-hmi #hmiHost{top:0!important}
     if(tempo.disabled!==realTime)tempo.disabled=realTime;
     if(realTime&&tempo.value!=='1')tempo.value='1';
     const air=HmiAir.solve(project.elements,tag=>resolveAnyTag(tag,state),runtimeEnabled);
+    const sound=(e,type,value)=>MachineAudio.sample('hmi',e,type,value,runtimeEnabled&&!simulationPaused);
+    for(const [e,r] of air)if(e.type==='solenoid')sound(e,'valve',r.forward);
     HmiAir.paint(air,runtimeEnabled&&!simulationPaused);
     const water=runtimeEnabled?liquidPlan(state,.01):null;
     HmiNetwork.animate(runtimeEnabled&&!simulationPaused?device=>equipmentRate(device,state):null,water);
@@ -20783,6 +20797,7 @@ body.mode-hmi #hmiHost{top:0!important}
       if(isMotor(el)){
         if(project.mode==='design'&&el.mechanical==='gear'){node.style.left=el.x+'px';node.style.top=el.y+'px';}
         const motion=runtimeEnabled?motorState(el,state):{rate:0,label:'DETENIDO'};
+        sound(el,'motor',motion.rate);
         HmiMotor.paint(el,node,motion);
         HmiGear.paint(el,node,motion.rate);
         return;
@@ -20791,6 +20806,7 @@ body.mode-hmi #hmiHost{top:0!important}
         const rate=runtimeEnabled?equipmentRate(el,state):0;
         const shaft=runtimeEnabled&&el.type==='pump'?pumpShaft(el,state):null;
         const rotation=shaft?shaft.rate:rate;
+        sound(el,'motor',rotation);
         HmiPump.paint(node,el,Math.abs(rotation));
         applyProportionalSpin(node,Math.abs(rotation)*(shaft?.phase==='star'?65:100),'pump');
         const impeller=node.querySelector('.hmi-pump-impeller');
@@ -20814,6 +20830,7 @@ body.mode-hmi #hmiHost{top:0!important}
         else if(shaft?.phase==='fault'||shaft?.phase==='main-only'||(rate&&['star','delta'].includes(shaft?.phase)))badge.textContent=shaft.label;
         return;
       }
+      if((el.type==='valve'||el.type==='analog-valve')&&runtimeEnabled)sound(el,'valve',equipmentRate(el,state)>0);
       if(el.type==='valve'||el.type==='analog-valve')HmiValve.paint(node,runtimeEnabled?equipmentRate(el,state):0);
       if(HmiProcesses.vertical(el)){
         const slider=node.querySelector('.demo-level');
@@ -20825,7 +20842,7 @@ body.mode-hmi #hmiHost{top:0!important}
         if(text)text.textContent=water?.tanks.get(el)?.spill>0?'DESBORDE':Math.round(HmiLiquid.volume(el))+' L';
       }
       if(HmiProcesses.vertical(el)&&el.type==='tank'){HmiProcesses.paint(node,el.level,tankSignals(el));return;}
-      if(['analog-sensor','analog-setpoint','analog-display','analog-bar','analog-gauge','analog-motor','analog-pump','analog-valve','analog-tank'].includes(el.type)){analogRuntime(el,node,state);return;}if(el.type==='tank'){tankRuntime(el,node,state);return;}if(el.type==='vertical-door'){verticalDoorRuntime(el,node,state);return;}if(el.type==='cylinder'||el.type==='cylinder-v'){cylinderRuntime(el,node,state,air.get(el));return;}if(el.type==='conveyor'){conveyorRuntime(el,node,state);return;}if(el.type==='solenoid'||Object.hasOwn(HmiAir.devices,el.type))return;if(el.type==='counter-display'){const info=resolveCounterValue(el.tag,state);const val=node.querySelector('[data-counter-value]');const tg=node.querySelector('[data-counter-tag]');if(val)val.textContent=String(Math.max(0,Math.round(Number(info.value)||0)));if(tg)tg.textContent=info.tag||'SIN ETIQUETA';node.classList.toggle('on',runtimeEnabled&&((Number(info.value)||0)>0));return;}if(el.type==='box'){node.style.left=el.x+'px';node.style.top=el.y+'px';return;}if(el.type==='selector'){const controlMode=currentControlMode();let one=false,two=false,pos=0;if(controlMode==='hmi'){const localSel=selectorInputValues(el);one=!!localSel.one;two=!!localSel.two;pos=String(el.selectorType)==='3'?(one?1:(two?2:0)):(one?1:0);}else{const source=controlMode==='physical'?(state.physicalInputs||{}):(state.inputs||{}),t1=cleanTag(el.tag),t2=cleanTag(el.tag2);one=t1&&Object.prototype.hasOwnProperty.call(source,t1)?!!source[t1]:false;two=t2&&Object.prototype.hasOwnProperty.call(source,t2)?!!source[t2]:false;pos=String(el.selectorType)==='3'?(one?1:(two?2:0)):(one?1:0);}const angle=String(el.selectorType)==='3'?(pos===1?-55:(pos===2?55:0)):(pos===1?55:-55);node.style.setProperty('--selector-angle',angle+'deg');node.classList.toggle('active',pos!==0);const knob=node.querySelector('.hmi-selector-knob');if(knob)knob.style.setProperty('--selector-angle',angle+'deg');const ps=node.querySelector('.hmi-selector-position');if(ps)ps.textContent=(controlMode==='physical'?'FÍSICO ':'POS ')+pos;return;}
+      if(['analog-sensor','analog-setpoint','analog-display','analog-bar','analog-gauge','analog-motor','analog-pump','analog-valve','analog-tank'].includes(el.type)){analogRuntime(el,node,state);return;}if(el.type==='tank'){tankRuntime(el,node,state);return;}if(el.type==='vertical-door'){verticalDoorRuntime(el,node,state);return;}if(el.type==='cylinder'||el.type==='cylinder-v'){cylinderRuntime(el,node,state,air.get(el));return;}if(el.type==='conveyor'){conveyorRuntime(el,node,state);return;}if(el.type==='solenoid'||Object.hasOwn(HmiAir.devices,el.type))return;if(el.type==='counter-display'){const info=resolveCounterValue(el.tag,state);const val=node.querySelector('[data-counter-value]');const tg=node.querySelector('[data-counter-tag]');if(val)val.textContent=String(Math.max(0,Math.round(Number(info.value)||0)));if(tg)tg.textContent=info.tag||'SIN ETIQUETA';node.classList.toggle('on',runtimeEnabled&&((Number(info.value)||0)>0));return;}if(el.type==='box'){node.style.left=el.x+'px';node.style.top=el.y+'px';return;}if(el.type==='selector'){const controlMode=currentControlMode();let one=false,two=false,pos=0;if(controlMode==='hmi'){const localSel=selectorInputValues(el);one=!!localSel.one;two=!!localSel.two;pos=String(el.selectorType)==='3'?(one?1:(two?2:0)):(one?1:0);}else{const source=controlMode==='physical'?(state.physicalInputs||{}):(state.inputs||{}),t1=cleanTag(el.tag),t2=cleanTag(el.tag2);one=t1&&Object.prototype.hasOwnProperty.call(source,t1)?!!source[t1]:false;two=t2&&Object.prototype.hasOwnProperty.call(source,t2)?!!source[t2]:false;pos=String(el.selectorType)==='3'?(one?1:(two?2:0)):(one?1:0);}sound(el,'selector',pos);const angle=String(el.selectorType)==='3'?(pos===1?-55:(pos===2?55:0)):(pos===1?55:-55);node.style.setProperty('--selector-angle',angle+'deg');node.classList.toggle('active',pos!==0);const knob=node.querySelector('.hmi-selector-knob');if(knob)knob.style.setProperty('--selector-angle',angle+'deg');const ps=node.querySelector('.hmi-selector-position');if(ps)ps.textContent=(controlMode==='physical'?'FÍSICO ':'POS ')+pos;return;}
       let on=resolveTag(el.tag,state);if(el.invert)on=!on;node.classList.toggle('on',on);
       if(['pushbutton','sensor','photo-sensor','limit-sensor','universal-sensor','estop'].includes(el.type)){
         const tag=cleanTag(el.tag),nc=el.contactType==='nc',controlMode=currentControlMode();
@@ -20867,6 +20884,7 @@ body.mode-hmi #hmiHost{top:0!important}
           }
         }else{
           if(el.action==='maintained'&&controlMode!=='physical')el.latched=hmiPressed;
+          sound(el,'button',visualPressed);
           node.classList.toggle('pressed',visualPressed);node.classList.toggle('on',effectiveActive);
           node.classList.toggle('physical-active',physicalPressed);
           node.classList.toggle('hmi-active',hmiPressed&&controlMode!=='physical');
@@ -23629,8 +23647,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script src="./assets/js/fbd/fbd-groups.js"></script>
 <link rel="stylesheet" href="./assets/css/edit-tools.css">
 <script src="./assets/js/shared/edit-history.js"></script>
-<link rel="stylesheet" href="./assets/css/hmi-design.css?v=473">
+<link rel="stylesheet" href="./assets/css/hmi-design.css?v=475">
 <script src="./assets/js/hmi-design.js?v=412b"></script>
-<style>#hmiPlanBadge::after{content:' · 4.7.4'}</style>
+<style>#hmiPlanBadge::after{content:' · 4.7.5'}</style>
 </body>
 </html>
