@@ -6,10 +6,20 @@ window.HmiLiquid=(()=>{
   function volume(t){
     return capacity(t)*clip((t.analogValue-t.analogMin)/(t.analogMax-t.analogMin||1));
   }
+  const held=new WeakSet();
+  const timed=(t,side)=>t?.[side+'Seconds']>=1&&t[side+'Seconds']<=3600;
+  function timing(from,to,pump){
+    // Both ends of a transfer must use the same nominal litres per second.
+    if(timed(to,'fill'))return {source:to,side:'fill',rate:capacity(to)/to.fillSeconds};
+    if(timed(from,'drain'))return {source:from,side:'drain',rate:capacity(from)/from.drainSeconds};
+    if(pump?.flowLpm>0)return {source:pump,rate:pump.flowLpm/60};
+    const t=from||to,side=from?'drain':'fill';
+    return {source:t,side,rate:capacity(t)*t[side+'Speed']/Math.abs(t.analogMax-t.analogMin||1)};
+  }
   function plan(elements,dt,read,direct){
     const tanks=new Map(),pumps=new Map(),edges=[],dry=new Set(),rates=new Map();
     for(const t of elements.filter(HmiProcesses.vertical)){
-      const active=t.processEnabled!==false&&t.analogMode==='process'&&!(t.type==='tank'&&t.tankMode==='manual');
+      const active=!held.has(t)&&t.processEnabled!==false&&t.analogMode==='process'&&!(t.type==='tank'&&t.tankMode==='manual');
       const level=volume(t),cap=capacity(t);
       const entry={t,active,level,cap,incoming:0,outgoing:0,delta:0,fill:0,drain:0,spill:0};
       tanks.set(t,entry);
@@ -20,7 +30,7 @@ window.HmiLiquid=(()=>{
         const gate=links[fill?'inlet':'outlet'];
         const valve=elements.find(e=>e.id===gate&&['valve','analog-valve'].includes(e.type));
         const opening=!active?0:!gate?1:valve&&!(t.type==='tank'&&valve.type==='analog-valve')?read(valve):0;
-        const legacy=cap*(fill?t.fillSpeed:t.drainSpeed)/Math.abs(t.analogMax-t.analogMin||1);
+        const legacy=timing(fill?null:t,fill?t:null).rate;
         const ids=[...new Set(keys.map(k=>links[k]).filter(Boolean))];
         if(!ids.length){
           const fraction=gate?opening:active?direct(t,side):0;
@@ -41,7 +51,7 @@ window.HmiLiquid=(()=>{
       }
     }
     for(const edge of pumps.values()){
-      if(edge.pump.flowLpm>0)edge.nominal=edge.pump.flowLpm/60;
+      edge.nominal=timing(edge.from?.t,edge.to?.t,edge.pump).rate;
       if(edge.to===edge.from||dry.has(edge.pump))edge.rate=0;
       edges.push(edge);
     }
@@ -71,5 +81,5 @@ window.HmiLiquid=(()=>{
       t.level=f*100;
     }
   }
-  return {capacity,volume,plan,apply};
+  return {capacity,volume,plan,apply,timing,timed,held};
 })();

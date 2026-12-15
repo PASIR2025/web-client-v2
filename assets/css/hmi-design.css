@@ -329,3 +329,13 @@
  #hmiHost#hmiHost.hmi-settings-open.hmi-has-selection .hmi-app-shell:not(.operation-mode) #hmiProperties{width:var(--drawer-width,clamp(330px,30vw,410px))!important}
  #hmiHost .panel-grip{position:sticky;float:left;top:30%;margin-left:-14px;width:12px;height:110px;cursor:ew-resize;touch-action:none;border-left:4px solid #459a91}
 }
+#hmiHost #durationFields small{display:block;color:#62ebca;line-height:1.5;margin:4px 0 10px}
+#hmiHost #dynamics .hmi-property-help{line-height:1.4}
+#hmiHost #processTempo{display:flex;flex-direction:column;font:600 11px system-ui;color:var(--ink);gap:2px;flex:none}
+#hmiHost #processRate{background:#112134;color:#6ff5d4;border:1px solid #40847e;border-radius:8px;min-height:32px;padding:2px 6px;font:600 14px system-ui}
+#hmiHost #hmiCanvas input.demo-level{display:none!important}
+#hmiHost .operation-mode #hmiCanvas input.demo-level:not([hidden]){
+ display:block!important;position:absolute!important;left:0%;top:18%;width:16%!important;height:53%!important;
+ writing-mode:vertical-lr;direction:rtl;touch-action:none;pointer-events:auto!important;z-index:9;
+ accent-color:#55ffcb;cursor:ns-resize;margin:0;padding:0;filter:drop-shadow(0 1px 3px #001323)
+}
