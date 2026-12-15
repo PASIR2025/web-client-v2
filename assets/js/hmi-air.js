@@ -163,7 +163,7 @@ window.HmiAir=(()=>{
     },true);
     const style=document.createElement('style');
     style.textContent=`
-      #hmiHost #hmiPlanBadge::after{content:' · 4.7.7'}
+      #hmiHost #hmiPlanBadge::after{content:' · 4.7.8'}
       #hmiHost #hmiCanvas .air-single .retract-cmd{display:none!important}
       #hmiHost #hmiCanvas .air-single .hmi-cylinder-barrel i:before{
         content:"";position:absolute;right:0;top:20%;height:60%;
@@ -172,7 +172,7 @@ window.HmiAir=(()=>{
     `;
     document.head.append(style);
     const version=field('hmiTools')?.querySelector('strong');
-    if(version)version.textContent=version.textContent.replace('4.7.0','4.7.7');
+    if(version)version.textContent=version.textContent.replace('4.7.0','4.7.8');
     const name=dom.host.querySelector('[data-hmi-add="solenoid"] span');
     if(name)name.textContent='Electroválvula 3/2 · 5/2';
     panel.querySelector('strong').insertAdjacentHTML('afterend',`
@@ -575,7 +575,7 @@ window.HmiAir=(()=>{
         if(read){
           read.textContent=valve(p.e)?(three(p.e)?'3/2':'5/2')+' · '+r.status:r.bar+' bar';
           if(p.e.type==='air-muffler'){
-            read.textContent=r.connected?'−85 %':'Conectar a R / S';
+            read.textContent=r.connected?'CONECTADO':'Conectar a R / S';
             read.style.color=r.connected?'#79ffbf':'#ffca80';
             continue;
           }

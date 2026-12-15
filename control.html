@@ -2231,7 +2231,6 @@ body.solid-earth #paper #wires .wire:is(.protective-earth,.pe-live){stroke-dasha
       <button id="controlEditorSelectBtn" type="button" class="nav-tool active" title="Editor actual: CONTROL · tocar para cambiar" aria-haspopup="menu" aria-expanded="false">CONTROL</button>
       <button id="libraryBtn" class="tool icon primary" title="Mostrar / ocultar biblioteca">☰</button>
       <button id="clearBtn" class="tool primary" title="Crear un nuevo circuito">New</button>
-      <button id="controlSound" class="tool icon" type="button">🔊</button>
       <button id="propertiesBtn" class="tool icon" title="Propiedades del elemento seleccionado">⚙</button>
       <button id="deleteBtn" class="tool icon danger" title="Eliminar / Supr" aria-label="Eliminar">🗑</button>
       <button id="duplicateBtn" class="tool icon" title="Duplicar">⧉</button>
@@ -2438,6 +2437,7 @@ body.solid-earth #paper #wires .wire:is(.protective-earth,.pe-live){stroke-dasha
     <section class="editor-settings-card" role="dialog" aria-modal="true" aria-labelledby="editorSettingsTitle">
       <div class="editor-settings-head"><div><b id="editorSettingsTitle">Preferencias del editor</b><span>Ajustes visuales de SimuPLC CONTROL</span></div><button id="editorSettingsClose" type="button" aria-label="Cerrar">×</button></div>
       <div class="editor-settings-body">
+        <label class="editor-settings-check"><input type="checkbox" id="controlSound" autocomplete="off"> <span>Sonido de mandos · Control y HMI</span></label>
         <label>Tema de los editores<button type="button" id="sharedThemeBtn">Original ▾</button></label>
         <label hidden>Tema<select id="editorThemeSelect"><option value="light">Claro</option><option value="dark">Oscuro</option></select></label>
         <label id="editorDarkCanvasRow" hidden>Fondo oscuro<select id="editorDarkCanvasSelect"><option value="graphite">Grafito industrial</option><option value="deep">Negro profundo</option></select></label>
@@ -3636,28 +3636,8 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
       src:setSig(state._src),ret:setSig(state._ret),tsrc:setSig(state._transformerSrc),tret:setSig(state._transformerRet),pe:setSig(state._pe),star:setSig(state._star),sc:state.shortCircuit?String(state.shortCircuit.type||state.shortCircuit.message||'1'):''
     });
   }
-  // Share the audio context with the HMI even when this frame is hidden.
   function connectAudio(){
-    const audio=window.parent.MachineAudio;
-    if(!audio)return;
-    audio.attach(document.getElementById('controlSound'));
-    let wasRunning=false;
-    const unsubscribe=audio.observe(()=>{
-      const running=state.mode==='simulate';
-      if(!running&&!wasRunning)return;
-      wasRunning=running;
-      for(const e of state.elements){
-        const p=part(e.type);
-        if(!p)continue;
-        const play=(type,value)=>audio.sample('control',e,type,value,running);
-        if(p.motor)play('motor',e.motorRunning?(Number(e.motorSpeedRatio)||1)*(e.motorConnection==='ESTRELLA' ? .76 : 1):0);
-        else if(p.load==='coil')play('coil',!!e.energized);
-        else if(p.switchMode==='toggle')play('breaker',!!e.active);
-        else if(p.selectorPositions)play('selector',e.switchPosition);
-        else if(p.operator)play('button',!!e.active);
-      }
-    });
-    window.addEventListener('pagehide',unsubscribe,{once:true});
+    window.parent.MachineAudio?.attach(document.getElementById('controlSound'));
   }
   if(window.parent.MachineAudio)connectAudio();
   else window.parent.addEventListener('load',connectAudio,{once:true});
@@ -5531,7 +5511,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
   function releaseMomentaryPointer(pointerId,doPersist=true){const key=String(pointerId),id=activeMomentaryPointers.get(key);if(!id)return false;activeMomentaryPointers.delete(key);const e=state.elements.find(x=>x.id===id),p=e&&part(e.type);if(!e||!p||p.operator!=='momentary')return false;e.active=false;setGroupState(e,false);solve();publishControllerInputs();refreshSimulationIfChanged();publishHmiControlState();if(doPersist)persist();return true;}
   function releaseAllMomentaries(doPersist=true){if(!activeMomentaryPointers.size)return false;const ids=[...new Set(activeMomentaryPointers.values())];activeMomentaryPointers.clear();let changed=false;ids.forEach(id=>{const e=state.elements.find(x=>x.id===id),p=e&&part(e.type);if(e&&p&&p.operator==='momentary'){e.active=false;setGroupState(e,false);changed=true;}});if(changed){solve();publishControllerInputs();refreshSimulationIfChanged();publishHmiControlState();if(doPersist)persist();}return changed;}
   function globalMomentaryRelease(ev){if(ev&&ev.pointerId!=null){if(releaseMomentaryPointer(ev.pointerId,true))return;}if(ev&&/^touch(end|cancel)$/i.test(ev.type||''))releaseAllMomentaries(true);}
-  function operateDown(ev,e,node){const p=part(e.type);if(!p)return;if(isPremiumLockedElement(e)){requestPremiumUpgrade(e.type);ev.preventDefault();ev.stopPropagation();return;}if(Array.isArray(p.selectorPositions)){const vals=p.selectorPositions.map(String),cur=switchPositionFor(e,p);let next=cur;if(p.selectorInteraction==='toggle'&&vals.length===2){next=cur===vals[0]?vals[1]:vals[0];}else if(p.selectorInteraction==='pingpong'&&vals.length>=3){const ix=Math.max(0,vals.indexOf(cur));let dir=Number(e._selectorStepDir);if(dir!==1&&dir!==-1)dir=ix>=vals.length-1?-1:1;let ni=ix+dir;if(ni>=vals.length){dir=-1;ni=Math.max(0,ix-1);}else if(ni<0){dir=1;ni=Math.min(vals.length-1,ix+1);}e._selectorStepDir=dir;next=vals[ni];}else if(p.selectorInteraction==='cycle'){const ix=Math.max(0,vals.indexOf(cur));next=vals[(ix+1)%vals.length];}else{const zones=(Array.isArray(p.zonePositions)&&p.zonePositions.length?p.zonePositions:vals).map(String),r=node&&node.getBoundingClientRect?node.getBoundingClientRect():null;if(r&&r.width>0){const ratio=Math.max(0,Math.min(.999,(Number(ev.clientX)-r.left)/r.width)),ix=Math.min(zones.length-1,Math.floor(ratio*zones.length));next=zones[ix];}else{const ix=Math.max(0,vals.indexOf(cur));next=vals[(ix+1)%vals.length];}}e.switchPosition=String(next);solve();publishControllerInputs();refreshSimulationIfChanged(true);publishHmiControlState();persist();toast((e.tag||p.name)+' · POSICIÓN '+next);ev.preventDefault();ev.stopPropagation();return;}if(p.operator==='momentary'){activeMomentaryPointers.set(String(ev.pointerId),e.id);try{d.viewport.setPointerCapture(ev.pointerId);}catch(_){}e.active=true;setGroupState(e,true);solve();publishControllerInputs();refreshSimulationIfChanged();publishHmiControlState();ev.preventDefault();ev.stopPropagation();return;}if(p.operator==='toggle'){const wasTripped=!!e.tripFault,wasThermal=!!(p.type==='thermal_relay_3p'&&e.active);if(/^itm_/.test(p.type||'')&&e.tripFault){e.tripFault='';e.protectionTripMessage='';}e.active=!e.active;setGroupState(e,e.active);if(p.type==='thermal_relay_3p'&&!e.active){state.elements.filter(x=>{const px=part(x.type);return px&&px.groupState==='thermal'&&normalizeDeviceTag(x.tag)===normalizeDeviceTag(e.tag);}).forEach(x=>{x.thermalTripMessage='';x._thermalHeat=0;});}if((wasTripped&&/^itm_/.test(p.type||''))||(wasThermal&&p.type==='thermal_relay_3p'&&!e.active))clearMotorProtectionMessages();solve();publishControllerInputs();refreshSimulationIfChanged();publishHmiControlState();persist();ev.preventDefault();ev.stopPropagation();}}
+  function operateDown(ev,e,node){const p=part(e.type);if(!p)return;if(isPremiumLockedElement(e)){requestPremiumUpgrade(e.type);ev.preventDefault();ev.stopPropagation();return;}if(Array.isArray(p.selectorPositions)){const vals=p.selectorPositions.map(String),cur=switchPositionFor(e,p);let next=cur;if(p.selectorInteraction==='toggle'&&vals.length===2){next=cur===vals[0]?vals[1]:vals[0];}else if(p.selectorInteraction==='pingpong'&&vals.length>=3){const ix=Math.max(0,vals.indexOf(cur));let dir=Number(e._selectorStepDir);if(dir!==1&&dir!==-1)dir=ix>=vals.length-1?-1:1;let ni=ix+dir;if(ni>=vals.length){dir=-1;ni=Math.max(0,ix-1);}else if(ni<0){dir=1;ni=Math.min(vals.length-1,ix+1);}e._selectorStepDir=dir;next=vals[ni];}else if(p.selectorInteraction==='cycle'){const ix=Math.max(0,vals.indexOf(cur));next=vals[(ix+1)%vals.length];}else{const zones=(Array.isArray(p.zonePositions)&&p.zonePositions.length?p.zonePositions:vals).map(String),r=node&&node.getBoundingClientRect?node.getBoundingClientRect():null;if(r&&r.width>0){const ratio=Math.max(0,Math.min(.999,(Number(ev.clientX)-r.left)/r.width)),ix=Math.min(zones.length-1,Math.floor(ratio*zones.length));next=zones[ix];}else{const ix=Math.max(0,vals.indexOf(cur));next=vals[(ix+1)%vals.length];}}if(cur!==String(next))window.parent.MachineAudio?.click('selector');e.switchPosition=String(next);solve();publishControllerInputs();refreshSimulationIfChanged(true);publishHmiControlState();persist();toast((e.tag||p.name)+' · POSICIÓN '+next);ev.preventDefault();ev.stopPropagation();return;}if(p.operator==='momentary'){window.parent.MachineAudio?.click();activeMomentaryPointers.set(String(ev.pointerId),e.id);try{d.viewport.setPointerCapture(ev.pointerId);}catch(_){}e.active=true;setGroupState(e,true);solve();publishControllerInputs();refreshSimulationIfChanged();publishHmiControlState();ev.preventDefault();ev.stopPropagation();return;}if(p.operator==='toggle'){window.parent.MachineAudio?.click('switch');const wasTripped=!!e.tripFault,wasThermal=!!(p.type==='thermal_relay_3p'&&e.active);if(/^itm_/.test(p.type||'')&&e.tripFault){e.tripFault='';e.protectionTripMessage='';}e.active=!e.active;setGroupState(e,e.active);if(p.type==='thermal_relay_3p'&&!e.active){state.elements.filter(x=>{const px=part(x.type);return px&&px.groupState==='thermal'&&normalizeDeviceTag(x.tag)===normalizeDeviceTag(e.tag);}).forEach(x=>{x.thermalTripMessage='';x._thermalHeat=0;});}if((wasTripped&&/^itm_/.test(p.type||''))||(wasThermal&&p.type==='thermal_relay_3p'&&!e.active))clearMotorProtectionMessages();solve();publishControllerInputs();refreshSimulationIfChanged();publishHmiControlState();persist();ev.preventDefault();ev.stopPropagation();}}
   function setGroupState(e,v){const p=part(e.type),tag=normalizeDeviceTag(e.tag);if(p&&p.groupState==='thermal'){state.elements.filter(x=>{const px=part(x.type);return px&&px.groupState==='thermal'&&normalizeDeviceTag(x.tag)===tag;}).forEach(x=>x.active=v);}}
   function phaseMonitorNearestNominal(v){const opts=[220,380,440],n=Math.max(1,Number(v)||380);return opts.reduce((best,x)=>Math.abs(x-n)<Math.abs(best-n)?x:best,opts[0]);}
   function phaseMonitorEvaluate(e,g,pot=potentialReachSets(g)){

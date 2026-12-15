@@ -422,4 +422,3 @@
 #hmiHost #hmiCanvas .magnet-grip:after{content:"";position:absolute;inset:4px 6px;border-radius:3px;background:#263b48}
 #hmiHost #hmiCanvas .on .magnet-grip:after{background:#3aff89}
 #hmiHost #hmiCanvas .hmi-cylinder-barrel i:after{transition:left 48ms linear}
-#hmiHost #hmiSound{font-size:17px;min-width:35px;padding:4px}

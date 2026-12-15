@@ -5512,11 +5512,7 @@ if ('serviceWorker' in navigator) {
   ready(function(){
     cleanDebugTextNodes();
     removeFloatingLibraryButton();
-    var obs = new MutationObserver(function(){
-      cleanDebugTextNodes();
-      removeFloatingLibraryButton();
-    });
-    try{ obs.observe(document.documentElement, {childList:true, subtree:true}); }catch(e){}
+    // Debug labels are static. Never walk the document on simulation updates.
   });
 })();
 </script>
