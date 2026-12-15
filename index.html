@@ -3884,7 +3884,7 @@ body.mode-control #editorSelectBtn{display:none!important}
 </div>
 
 <div id="controlHost" aria-hidden="true">
-  <iframe id="controlFrame" title="Circuito de Control" src="control.html?v=25.12-audio476"></iframe>
+  <iframe id="controlFrame" title="Circuito de Control" src="control.html?v=25.12-audio477"></iframe>
 </div>
 
 <!-- Editor HMI V1: diseño y operación de una plantilla de arranque/parada -->
@@ -3903,6 +3903,7 @@ body.mode-control #editorSelectBtn{display:none!important}
 <button class="hmi-toolbar-btn" id="hmiOperateModeBtn" type="button">▶ Play</button>
 <button class="hmi-toolbar-btn" id="hmiPipes" type="button">Tuberías</button>
 </div>
+<button class="hmi-toolbar-btn" type="button" id="hmiSound">🔊</button>
 <label class="hmi-toolbar-field hmi-program-field">Fuente
         <select id="hmiProgramSource">
 <option value="fbd">FBD</option>
@@ -3913,7 +3914,6 @@ body.mode-control #editorSelectBtn{display:none!important}
 <label id="processTempo" title="Solo cambia el ritmo del proceso. Los temporizadores del PLC siguen en tiempo real.">Proceso
 <select id="processRate" aria-label="Velocidad del proceso simulado">
 <option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
-<button class="hmi-toolbar-btn" type="button" id="hmiSound">🔊</button>
 <button class="hmi-toolbar-btn" type="button" id="hmiMore" aria-expanded="false" aria-controls="hmiTools" aria-label="Configuración HMI" title="Configuración HMI">⚙</button>
 <button class="hmi-toolbar-btn hmi-stop-btn" id="hmiStopBtn" type="button">⏸ Pausa</button>
 <button class="hmi-toolbar-btn" id="hmiToggleUiBtn" title="Pantalla completa" aria-label="Pantalla completa" type="button">⛶ Pantalla HMI</button>
@@ -3921,7 +3921,7 @@ body.mode-control #editorSelectBtn{display:none!important}
 <div class="hmi-connection-badge offline" id="hmiConnectionBadge"><span></span> Simulación detenida</div>
 </div>
 <div id="hmiTools" hidden>
-<strong>Área de trabajo · HMI 4.7.6</strong>
+<strong>Área de trabajo · HMI 4.7.7</strong>
 <form id="hmiSurface">
 <label>Modalidad<select id="hmiSurfaceMode">
 <option value="screen">Pantalla HMI</option><option value="process">Procesos · área extensible</option>
@@ -18697,14 +18697,14 @@ body.mode-hmi #hmiHost{top:0!important}
 #hmiHost #probeStatus{grid-column:1/-1;font-size:12px;line-height:1.35;color:inherit}
 </style>
 <script src="./assets/js/hmi-processes-v435.js"></script>
-<script src="./assets/js/machine-audio.js?v=476"></script>
-<script src="./assets/js/hmi-hoses.js?v=476"></script>
-<script src="./assets/js/hmi-air.js?v=476"></script>
+<script src="./assets/js/machine-audio.js?v=477"></script>
+<script src="./assets/js/hmi-hoses.js?v=477"></script>
+<script src="./assets/js/hmi-air.js?v=477"></script>
 <script src="./assets/js/hmi-network-v440.js"></script>
 <link rel="stylesheet" href="./assets/css/hmi-conveyor-v460.css">
 <script src="./assets/js/hmi-liquid-v467.js?v=4613"></script>
 <script src="./assets/js/hmi-gear-v467.js"></script>
-<script src="./assets/js/hmi-motor-v462.js"></script>
+<script src="./assets/js/hmi-motor-v462.js?v=477"></script>
 <style>
 #hmiHost #hmiCanvas .hmi-object[data-type$="motor"]{background:none!important;box-shadow:none!important;border:none!important;overflow:visible!important;padding:0!important}
 #hmiHost :is(#tankVolume,#motorGear,#pumpHydraulics)[hidden]{display:none!important}
@@ -18736,7 +18736,7 @@ body.mode-hmi #hmiHost{top:0!important}
 #hmiHost #pipeTools[hidden],#hmiHost #pipeTools button[hidden]{display:none!important}
 #pipeTools button{border:0;border-radius:7px;background:#dcf6ff;color:#123245;padding:7px;cursor:pointer}
 </style>
-<script src="./assets/js/hmi-editor.js?v=476"></script>
+<script src="./assets/js/hmi-editor.js?v=477"></script>
 <script id="simuplc-hmi-v1-script">
 (function(){
   'use strict';
@@ -19644,6 +19644,7 @@ body.mode-hmi #hmiHost{top:0!important}
     });
     project.elements.filter(e=>e.type==='conveyor').forEach(function(belt){[['tag2',25],['tag3',50],['tag4',75]].forEach(function(cfg){const tag=cleanTag(belt[cfg[0]]);if(!tag)return;const detected=beamDetected(belt,cfg[1]);setProcessInput(tag,contactSignal(belt['conveyorSensor'+(cfg[1]===25?'1':cfg[1]===50?'2':'3')+'Signal'],detected),false);});});
     if(changed)updateRuntimeUi();
+    return changed;
   }
   function inputRestValue(el){return el&&el.contactType==='nc';}
   function inputActiveValue(el){return !inputRestValue(el);}
@@ -19691,7 +19692,7 @@ body.mode-hmi #hmiHost{top:0!important}
     renderCanvas();renderMode();
     scheduleSimulationTimeout(syncAllInputs,35);
     scheduleSimulationTimeout(function(){requestRuntime(true);},90);
-    runtimeTimer=registerSimulationInterval(function(){processTankSimulation();requestRuntime(false);},40);
+    runtimeTimer=registerSimulationInterval(function(){const painted=processTankSimulation();requestRuntime(false,painted);},40);
     persist();
   }
   function pauseSimulation(){if(!simulationRunning)return;simulationPaused=!simulationPaused;lastProcessTick=0;if(dom.stop){dom.stop.textContent=simulationPaused?'▶ Continuar':'⏸ Pausa';dom.stop.classList.toggle('paused',simulationPaused);}if(!simulationPaused){syncAllInputs();requestRuntime();}renderMode();}
@@ -19734,7 +19735,7 @@ body.mode-hmi #hmiHost{top:0!important}
   function startAllSimulations(){startSimulation();}
   function retractCylindersForDesign(){if(!project)return;project.elements.forEach(function(el){if(el.type==='cylinder'||el.type==='cylinder-v'){el.position=0;if(el.tag3)setProcessInput(el.tag3,contactSignal(el.retractSensorSignal,true),true);if(el.tag4)setProcessInput(el.tag4,contactSignal(el.extendSensorSignal,false),true);}});lastProcessTick=0;persist();}
 
-  function requestRuntime(force){const now=(window.performance&&performance.now)?performance.now():Date.now();if(!force&&now-lastRuntimeRequestAt<110)return;lastRuntimeRequestAt=now;if(project.source==='control')controlHmiRequest();else if(project.source==='ladder')ladderPost('getState');if(externalConnected()&&project.source!=='control'){try{externalIo().requestStateThrottled();}catch(e){}}updateRuntimeUi();}
+  function requestRuntime(force,painted=false){const now=(window.performance&&performance.now)?performance.now():Date.now();if(!force&&now-lastRuntimeRequestAt<110)return;lastRuntimeRequestAt=now;if(project.source==='control')controlHmiRequest();else if(project.source==='ladder')ladderPost('getState');if(externalConnected()&&project.source!=='control'){try{externalIo().requestStateThrottled();}catch(e){}}if(!painted)updateRuntimeUi();}
 
   function colorClass(el){return ' '+normalizeColor(el.color);}
   function rotationStyle(el){const r=(((Number(el&&el.rotation)||0)%360)+360)%360;return r?' rotate('+r+'deg)':'';}
@@ -20747,7 +20748,7 @@ body.mode-hmi #hmiHost{top:0!important}
     if(rod){rod.style.width=rodLength+'%';rod.style.willChange='width';}
     if(head){head.style.left=headX+'%';head.style.willChange='left';}
     const extending=extend&&!retract&&p<100,retracting=retract&&!extend&&p>0;
-    MachineAudio.sample('hmi',el,'cylinder',extending?1:retracting?-1:0,!hardStopped&&!simulationPaused&&(simulationRunning||state?.simulationOn),air.ventGain);
+    if(MachineAudio.enabled)MachineAudio.sample('hmi',el,'cylinder',extending?1:retracting?-1:0,!hardStopped&&!simulationPaused&&(simulationRunning||state?.simulationOn),air.ventGain);
     node.classList.toggle('extending',extending);node.classList.toggle('retracting',retracting);node.classList.toggle('fault',extend&&retract);node.classList.toggle('extended',p>=98);node.classList.toggle('retracted',p<=2);node.classList.toggle('moving',extending||retracting);
     const st=node.querySelector('.hmi-cylinder-state');if(st)st.textContent=extend&&retract?'FALLA Q DOBLE':(p>=98?'EXTENDIDO':(p<=2?'RETRAÍDO':(extending?'EXTENDIENDO '+Math.round(p)+'%':(retracting?'RETRAYENDO '+Math.round(p)+'%':'EN POSICIÓN '+Math.round(p)+'%'))));
     if(st&&air.status)st.textContent=air.status;
@@ -20788,12 +20789,15 @@ body.mode-hmi #hmiHost{top:0!important}
     if(tempo.disabled!==realTime)tempo.disabled=realTime;
     if(realTime&&tempo.value!=='1')tempo.value='1';
     const air=HmiAir.solve(project.elements,tag=>resolveAnyTag(tag,state),runtimeEnabled);
-    const sound=(e,type,value)=>MachineAudio.sample('hmi',e,type,value,runtimeEnabled&&!simulationPaused);
-    for(const [e,r] of air)if(e.type==='solenoid')sound(e,'valve',r.forward);
+    const audible=MachineAudio.enabled;
+    const sound=(e,type,value)=>audible&&MachineAudio.sample('hmi',e,type,value,runtimeEnabled&&!simulationPaused);
+    if(audible)for(const [e,r] of air)if(e.type==='solenoid')sound(e,'valve',r.forward);
     HmiAir.paint(air,runtimeEnabled&&!simulationPaused);
     const water=runtimeEnabled?liquidPlan(state,.01):null;
     HmiNetwork.animate(runtimeEnabled&&!simulationPaused?device=>equipmentRate(device,state):null,water);
-    project.elements.forEach(function(el){const node=dom.canvas.querySelector('[data-id="'+el.id+'"]');if(!node)return;
+    const liveNodes=new Map();
+    for(const node of dom.canvas.querySelectorAll('.hmi-object[data-id]'))liveNodes.set(node.dataset.id,node);
+    project.elements.forEach(function(el){const node=liveNodes.get(String(el.id));if(!node)return;
       node.style.transform=rotationStyle(el);
       if(isMotor(el)){
         if(project.mode==='design'&&el.mechanical==='gear'){node.style.left=el.x+'px';node.style.top=el.y+'px';}
@@ -20831,8 +20835,10 @@ body.mode-hmi #hmiHost{top:0!important}
         else if(shaft?.phase==='fault'||shaft?.phase==='main-only'||(rate&&['star','delta'].includes(shaft?.phase)))badge.textContent=shaft.label;
         return;
       }
-      if((el.type==='valve'||el.type==='analog-valve')&&runtimeEnabled)sound(el,'valve',equipmentRate(el,state)>0);
-      if(el.type==='valve'||el.type==='analog-valve')HmiValve.paint(node,runtimeEnabled?equipmentRate(el,state):0);
+      if(el.type==='valve'||el.type==='analog-valve'){
+        const opening=runtimeEnabled?equipmentRate(el,state):0;
+        sound(el,'valve',opening>0);HmiValve.paint(node,opening);
+      }
       if(HmiProcesses.vertical(el)){
         const slider=node.querySelector('.demo-level');
         if(slider){
@@ -23648,8 +23654,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script src="./assets/js/fbd/fbd-groups.js"></script>
 <link rel="stylesheet" href="./assets/css/edit-tools.css">
 <script src="./assets/js/shared/edit-history.js"></script>
-<link rel="stylesheet" href="./assets/css/hmi-design.css?v=476">
+<link rel="stylesheet" href="./assets/css/hmi-design.css?v=477">
 <script src="./assets/js/hmi-design.js?v=412b"></script>
-<style>#hmiPlanBadge::after{content:' · 4.7.6'}</style>
+<style>#hmiPlanBadge::after{content:' · 4.7.7'}</style>
 </body>
 </html>

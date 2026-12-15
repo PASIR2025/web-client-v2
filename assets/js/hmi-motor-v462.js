@@ -60,6 +60,9 @@ window.HmiMotor=(()=>{
   function paint(el,node,{rate,label,phase}){
     const drive=el.type==='analog-motor',active=!!rate;
     const shaft=node.querySelector('[data-shaft]');
+    const prev=shaft.lastMotion;
+    if(prev&&prev.rate===rate&&prev.label===label&&prev.phase===phase&&prev.hz===el.driveHz)return;
+    shaft.lastMotion={rate,label,phase,hz:el.driveHz};
     for(const k of ['fault','star','delta','main-only'])node.classList.toggle(k,k===phase);
     node.classList.toggle('on',active);
     node.classList.toggle('reverse',rate<0);

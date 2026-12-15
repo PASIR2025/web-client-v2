@@ -2231,6 +2231,7 @@ body.solid-earth #paper #wires .wire:is(.protective-earth,.pe-live){stroke-dasha
       <button id="controlEditorSelectBtn" type="button" class="nav-tool active" title="Editor actual: CONTROL · tocar para cambiar" aria-haspopup="menu" aria-expanded="false">CONTROL</button>
       <button id="libraryBtn" class="tool icon primary" title="Mostrar / ocultar biblioteca">☰</button>
       <button id="clearBtn" class="tool primary" title="Crear un nuevo circuito">New</button>
+      <button id="controlSound" class="tool icon" type="button">🔊</button>
       <button id="propertiesBtn" class="tool icon" title="Propiedades del elemento seleccionado">⚙</button>
       <button id="deleteBtn" class="tool icon danger" title="Eliminar / Supr" aria-label="Eliminar">🗑</button>
       <button id="duplicateBtn" class="tool icon" title="Duplicar">⧉</button>
@@ -2238,7 +2239,6 @@ body.solid-earth #paper #wires .wire:is(.protective-earth,.pe-live){stroke-dasha
       <button id="rotateBtn" class="tool icon" title="Rotar 90°">↻</button>
       <button id="undoBtn" class="tool icon" title="Deshacer">↶</button>
       <button id="redoBtn" class="tool icon" title="Rehacer">↷</button>
-      <button id="controlSound" class="tool icon" type="button">🔊</button>
       <button id="runBtn" class="tool icon sim-toggle" title="Iniciar simulación" aria-label="Iniciar simulación">▶</button>
       <button id="saveBtn" class="tool icon primary" title="Guardar / Exportar">💾</button>
       <button id="editorSettingsBtn" class="tool" type="button" title="Preferencias del editor">🎛 Preferencias</button>
@@ -3642,7 +3642,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     if(!audio)return;
     audio.attach(document.getElementById('controlSound'));
     let wasRunning=false;
-    setInterval(()=>{
+    const unsubscribe=audio.observe(()=>{
       const running=state.mode==='simulate';
       if(!running&&!wasRunning)return;
       wasRunning=running;
@@ -3656,7 +3656,8 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
         else if(p.selectorPositions)play('selector',e.switchPosition);
         else if(p.operator)play('button',!!e.active);
       }
-    },35);
+    });
+    window.addEventListener('pagehide',unsubscribe,{once:true});
   }
   if(window.parent.MachineAudio)connectAudio();
   else window.parent.addEventListener('load',connectAudio,{once:true});

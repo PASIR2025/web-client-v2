@@ -163,7 +163,7 @@ window.HmiAir=(()=>{
     },true);
     const style=document.createElement('style');
     style.textContent=`
-      #hmiHost #hmiPlanBadge::after{content:' · 4.7.6'}
+      #hmiHost #hmiPlanBadge::after{content:' · 4.7.7'}
       #hmiHost #hmiCanvas .air-single .retract-cmd{display:none!important}
       #hmiHost #hmiCanvas .air-single .hmi-cylinder-barrel i:before{
         content:"";position:absolute;right:0;top:20%;height:60%;
@@ -172,7 +172,7 @@ window.HmiAir=(()=>{
     `;
     document.head.append(style);
     const version=field('hmiTools')?.querySelector('strong');
-    if(version)version.textContent=version.textContent.replace('4.7.0','4.7.6');
+    if(version)version.textContent=version.textContent.replace('4.7.0','4.7.7');
     const name=dom.host.querySelector('[data-hmi-add="solenoid"] span');
     if(name)name.textContent='Electroválvula 3/2 · 5/2';
     panel.querySelector('strong').insertAdjacentHTML('afterend',`
@@ -568,6 +568,9 @@ window.HmiAir=(()=>{
       seen.add(p.e);
       if(!cylinder(p.e)){
         const node=p.node.closest('.hmi-object');
+        const signature=[r.bar,r.status,r.connected,r.a,r.b,r.forward,r.fault,canvas.dataset.airView].join('|');
+        if(p.lastPaint===signature)continue;
+        p.lastPaint=signature;
         const read=node.querySelector('[data-air-reading]');
         if(read){
           read.textContent=valve(p.e)?(three(p.e)?'3/2':'5/2')+' · '+r.status:r.bar+' bar';

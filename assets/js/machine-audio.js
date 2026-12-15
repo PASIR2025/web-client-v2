@@ -1,8 +1,7 @@
 // One local audio bus for the main HMI and its same-origin Control frame.
 window.MachineAudio=(()=>{
-  let ctx,bus,noise,enabled=true;
-  try{enabled=localStorage.getItem('machineAudio')!=='off';}catch{}
-  const buttons=new Set(),states=new WeakMap(),last=new Map(),voices=new Map();
+  let ctx,bus,noise,enabled=false,timer,states=new WeakMap();
+  const observers=new Set(),buttons=new Set(),last=new Map(),voices=new Map();
   const presets={'Clase':[60,25,80,40,50],'Industrial':[85,55,90,75,80],'Transmisión en vivo':[42,12,58,23,32]};
   let levels=presets.Clase.slice();
   try{
@@ -20,9 +19,21 @@ window.MachineAudio=(()=>{
     const panel=doc.createElement('dialog');
     panel.style.cssText='box-sizing:border-box;width:min(355px,94vw);max-height:90dvh;overflow:auto;border:1px solid #4b718a;border-radius:16px;background:#142637;color:#effaff;padding:19px;box-shadow:0 16px 50px #0008;font:15px system-ui';
     panel.innerHTML='<form method="dialog"><button style="float:right;border:none;border-radius:7px;background:#097567;color:white;padding:8px 15px">Listo</button><strong>Sonido industrial</strong></form><select aria-label="Perfil de sonido" style="width:100%;margin:18px 0 4px;padding:9px;background:#223d55;color:white;border-radius:7px"></select>';
-    const select=panel.querySelector('select');
-    for(const name of [...Object.keys(presets),'Personalizado'])select.add(new Option(name,name));
-    select.lastChild.disabled=true;
+    const toggle=doc.createElement('button');
+    toggle.style.cssText='margin:15px 0 0;width:100%;background:#087e75;border:0;color:white;border-radius:8px;padding:10px;font-weight:bold';
+    const update=()=>toggle.textContent=enabled?'🔊 Silenciar sonidos':'🔇 Activar sonidos';
+    toggle.onclick=()=>{b.click();update();};
+    panel.querySelector('form').after(toggle);update();
+    const choices=doc.createElement('div');
+    choices.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin-top:14px';
+    panel.querySelector('select').replaceWith(choices);
+    for(const name of Object.keys(presets)){
+      const choice=doc.createElement('button');
+      choice.type='button';choice.textContent=name;
+      choice.style.cssText='flex:auto;min-height:38px;border:1px solid #5b8199;border-radius:8px;color:white;font:600 14px system-ui';
+      choice.onclick=()=>{levels=presets[name].slice();refresh();};
+      choices.append(choice);
+    }
     const fields=['General','Motores y bombas','Dispositivos eléctricos','Neumática','Golpes mecánicos'].map((name,i)=>{
       const label=doc.createElement('label');
       label.style.cssText='display:block;margin-top:15px';
@@ -34,10 +45,14 @@ window.MachineAudio=(()=>{
     });
     function refresh(){
       fields.forEach(({input,out},i)=>{input.value=levels[i];out.textContent=levels[i]+' %';});
-      select.value=Object.keys(presets).find(k=>presets[k].every((v,i)=>levels[i]===v))||'Personalizado';
+      for(const choice of choices.children){
+        const selected=presets[choice.textContent].every((v,i)=>levels[i]===v);
+        choice.setAttribute('aria-pressed',String(selected));
+        choice.style.background=selected?'#087769':'#233d53';
+      }
       mix();try{localStorage.setItem('machineMix',JSON.stringify(levels));}catch{}
     }
-    select.onchange=()=>{levels=presets[select.value].slice();refresh();};
+
     doc.body.append(panel);refresh();panel.onclose=()=>panel.remove();panel.showModal();
   }
   function unlock(){
@@ -61,7 +76,7 @@ window.MachineAudio=(()=>{
     for(const b of buttons){
       b.textContent=enabled?'🔊':'🔇';
       b.title=enabled?'Silenciar máquinas':'Activar sonidos';
-      b.title+=' · Mantén pulsado para ajustar el volumen';
+      b.title+=' · Perfiles en Audio';
       b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(enabled));
     }
   }
@@ -69,23 +84,29 @@ window.MachineAudio=(()=>{
     if(!b||buttons.has(b))return;
     buttons.add(b);display();
     const doc=b.ownerDocument;
-    for(const event of ['pointerdown','pointerup','keydown'])doc.addEventListener(event,unlock,true);
-    let timer,held=false;
-    b.addEventListener('pointerdown',e=>{
-      if(e.button!==0)return;
-      held=false;timer=setTimeout(()=>{held=true;settings(b);},540);
-    });
-    for(const name of ['pointerup','pointerleave','pointercancel'])b.addEventListener(name,()=>clearTimeout(timer));
-    b.oncontextmenu=e=>{e.preventDefault();clearTimeout(timer);if(!held)settings(b);};
-    b.style.touchAction='none';b.style.webkitTouchCallout='none';
-    b.onclick=e=>{
-      if(held&&e.detail){held=false;return;}
-      if(e.shiftKey){settings(b);return;}
-      enabled=!enabled;unlock();display();
-      mix();
-      try{localStorage.setItem('machineAudio',enabled?'on':'off');}catch{}
-      if(enabled&&bus)burst(1100,.06,.32);
+    const menu=doc.createElement('button');
+    menu.type='button';menu.className=b.className;menu.id=b.id+'Mix';
+    menu.textContent='Audio';menu.title='Perfiles y volumen';
+    menu.style.cssText='font:600 13px system-ui!important;min-width:56px!important;width:auto!important;padding:0 6px!important;flex-shrink:0';
+    menu.onclick=()=>settings(b);b.after(menu);
+    b.onclick=()=>{
+      if(enabled){
+        enabled=false;clearInterval(timer);
+        voices.clear();states=new WeakMap();last.clear();
+        ctx?.close().catch(()=>{});ctx=bus=noise=null;channels.length=0;
+      }else{
+        enabled=true;unlock();
+        if(enabled&&ctx){
+          timer=setInterval(tick,75);
+          burst(1100,.06,.32);
+        }
+      }
+      display();
     };
+  }
+  function observe(fn){
+    observers.add(fn);
+    return ()=>observers.delete(fn);
   }
   function burst(hz,duration,level,delay=0,channel=1){
     const t=ctx.currentTime+delay,src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
@@ -123,12 +144,14 @@ window.MachineAudio=(()=>{
     return voice;
   }
   function sample(owner,e,type,value,active,vent=1){
+    if(!enabled)return;
     const key=type+':'+(type==='cylinder'?e.id:e.tag||e.id),old=states.get(e);
     if(!active||!enabled||document.hidden||ctx?.state!=='running'){
       states.delete(e);voices.get(key)?.owners.delete(owner);return;
     }
     states.set(e,value);
     if(type==='motor'||type==='cylinder'){
+      if(value&&!voices.has(key)&&voices.size>=8)return;
       if(value)sustain(key,type,value).owners.set(owner,performance.now());
       else voices.get(key)?.owners.delete(owner);
     }
@@ -145,7 +168,9 @@ window.MachineAudio=(()=>{
     else if(type==='breaker'||type==='coil'){burst(380,.14,1);burst(1900,.08,.68,.019);}
     else{burst(value?1800:1200,.075,.68);if(type==='selector')burst(640,.09,.6,.028);}
   }
-  setInterval(()=>{
+  function tick(){
+    if(!enabled||document.hidden)return;
+    for(const fn of observers)fn();
     for(const [key,v] of voices){
       for(const [owner,t] of v.owners)if(performance.now()-t>450)v.owners.delete(owner);
       if(v.owners.size&&enabled&&!document.hidden)continue;
@@ -157,8 +182,8 @@ window.MachineAudio=(()=>{
       g.setTargetAtTime(0,now,coast ? .15:.025);
       v.src.stop(now+(coast ? .7:.15));voices.delete(key);
     }
-  },60);
+  }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)ctx?.suspend().catch(()=>{});else if(enabled&&ctx)unlock();});
-  return {sample,attach};
+  return {sample,attach,observe,get enabled(){return enabled;}};
 })();
 MachineAudio.attach(document.getElementById('hmiSound'));
