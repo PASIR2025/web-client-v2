@@ -339,3 +339,39 @@
  writing-mode:vertical-lr;direction:rtl;touch-action:none;pointer-events:auto!important;z-index:9;
  accent-color:#55ffcb;cursor:ns-resize;margin:0;padding:0;filter:drop-shadow(0 1px 3px #001323)
 }
+
+#hmiHost #hmiCanvas .hmi-object.air-device,#hmiHost #hmiCanvas .hmi-object.hmi-cylinder{
+ background:none!important;border:0!important;box-shadow:none!important;overflow:visible!important;container-type:size;padding:0!important}
+.air-shape{position:absolute;top:0;left:0;width:100%;height:65%;filter:drop-shadow(0 5px 4px #00101f88)}
+.air-caption{position:absolute;top:71%;width:100%;left:0;display:grid;justify-items:center;gap:2px;line-height:1.1}
+#hmiHost #hmiCanvas .air-caption .hmi-object-label{font:800 8cqh system-ui!important;color:#edf6ff!important}
+#hmiHost #hmiCanvas .air-caption strong{font:700 8cqh monospace;padding:1px 7px;border-radius:6px;background:#071729}
+#hmiHost #hmiCanvas .air-caption .hmi-object-tags{position:static!important}
+#hmiHost #hmiCanvas button[data-air-port]{
+ position:absolute!important;display:grid!important;place-items:center!important;transform:translate(-50%,-50%)!important;
+ border-radius:50%!important;width:27px!important;height:27px!important;min-width:0!important;min-height:0!important;
+ border:2px solid #94d9ed!important;background:#153855!important;color:#f8ffff!important;cursor:pointer;
+ font:800 14px system-ui!important;z-index:15;padding:0!important;touch-action:none;pointer-events:auto!important}
+#hmiHost #hmiCanvas button[data-air-port].match{background:#007857!important;box-shadow:0 0 0 5px #64ffd890!important}
+#hmiHost #hmiCanvas button[data-air-port].first{background:#b95d07!important}
+#hmiHost #hmiCanvas button[data-air-port]:disabled{width:17px!important;height:17px!important;font-size:10px!important;pointer-events:none!important;opacity:1!important}
+#hmiHost .air-hint:not([hidden]){position:fixed;top:80px;left:50%;transform:translateX(-50%);background:#124238;color:white;border:1px solid #69e5bd;z-index:9999999;padding:12px;border-radius:12px}
+#hmiHost #hmiCanvas .air-lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;fill:none;stroke-linecap:round}
+.air-lines path:nth-child(odd){stroke:#09121d;stroke-width:10}
+.air-lines path:nth-child(even){stroke-width:6}
+.air-lines path.pressurized{stroke-dasharray:13 5;animation:airPulse 1s linear infinite}
+@keyframes airPulse{to{stroke-dashoffset:-36}}
+#hmiHost #hmiCanvas .air-linked .hmi-cylinder-command,#hmiHost #hmiCanvas .hmi-cylinder-port{display:none!important}
+#hmiHost #hmiCanvas .air-fault .hmi-cylinder-state{background:#953811!important}
+#hmiHost #hmiCanvas .hmi-cylinder-barrel{background:linear-gradient(#4d6678,#e7f6ff 17%,#99bace 29%,#3c5566 78%,#d0e1eb 92%,#476278)!important}
+#hmiHost #hmiCanvas .hmi-cylinder-barrel i{left:9%!important;top:23%!important;width:82%!important;height:54%!important;background:#132d40!important;overflow:hidden}
+#hmiHost #hmiCanvas .hmi-cylinder-barrel i:after{content:"";position:absolute;left:calc(var(--cyl-progress) * .9%);width:10%;height:100%;background:linear-gradient(90deg,#829dad,#fff,#7d95a2);box-shadow:-140px 0 0 140px #10baf35c}
+#hmiHost #hmiCanvas .hmi-cylinder-sensor.extend{left:48%!important;right:auto!important}
+#airPanel{padding:10px;border:1px solid #427188;border-radius:12px;margin:10px 0}
+#airPanel strong,#airPanel output{color:#65e4ca}
+#airPanel input{accent-color:#65e4ca}
+#hmiHost #hmiCanvas .hmi-cylinder-barrel i{border-radius:4px;opacity:1}
+#hmiHost #hmiCanvas .hmi-cylinder-rod{left:53%!important}
+#hmiHost #hmiCanvas .air-caption .hmi-object-label{background:#142538!important;border-radius:5px;padding:0 5px}
+#hmiHost #hmiCanvas .hmi-cylinder .hmi-object-label{background:#142538!important;padding:2px 5px;border-radius:6px}
+@media(prefers-reduced-motion:reduce){.air-lines path.pressurized{animation:none}}
