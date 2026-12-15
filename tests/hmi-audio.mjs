@@ -29,3 +29,20 @@ MachineAudio.stroke(piston,10,20);
 MachineAudio.stroke(piston,20,100);
 assert.deepEqual(played,[610,2250,460]);
 console.log('OK · silencio, recorrido, parada intermedia y ambos topes');
+const requests=[],loops=[];
+globalThis.fetch=async url=>{requests.push(url);return {ok:true,arrayBuffer:async()=>new ArrayBuffer(1)};};
+Object.assign(AudioContext.prototype,{
+  state:'running',
+  decodeAudioData:async()=>({getChannelData:()=>new Float32Array(80000),sampleRate:16000}),
+  createBufferSource(){return {connect:n=>n,playbackRate:{setTargetAtTime(){}},start(){if(this.loop)loops.push(this);},stop(){this.stopped=true;}};}
+});
+select.value='global';select.onchange();
+MachineAudio.motor('control',{id:'main',tag:'M1'},.6,true);
+MachineAudio.motor('hmi',{id:'alias',tag:'M1'},.6,true);
+MachineAudio.motor('hmi',{id:'pump'},1,false,'pump');
+await new Promise(done=>setTimeout(done,10));
+assert.equal(loops.length,2);
+assert.deepEqual(requests,['./docs/audio/motor-variador.mp3','./docs/audio/motor-suave.mp3']);
+select.value='taps';select.onchange();
+assert(loops.every(n=>n.stopped));
+console.log('OK · fuente única por motor, variador automático y silencio por perfil');

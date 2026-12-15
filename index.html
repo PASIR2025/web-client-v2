@@ -3884,7 +3884,7 @@ body.mode-control #editorSelectBtn{display:none!important}
 </div>
 
 <div id="controlHost" aria-hidden="true">
-  <iframe id="controlFrame" title="Circuito de Control" src="control.html?v=25.12-audio479"></iframe>
+  <iframe id="controlFrame" title="Circuito de Control" src="control.html?v=25.12-audio4710"></iframe>
 </div>
 
 <!-- Editor HMI V1: diseño y operación de una plantilla de arranque/parada -->
@@ -3920,7 +3920,7 @@ body.mode-control #editorSelectBtn{display:none!important}
 <div class="hmi-connection-badge offline" id="hmiConnectionBadge"><span></span> Simulación detenida</div>
 </div>
 <div id="hmiTools" hidden>
-<strong>Área de trabajo · HMI 4.7.9</strong>
+<strong>Área de trabajo · HMI 4.7.10</strong>
 <label style="grid-template-columns:auto 1fr;align-items:center;padding:8px 0;cursor:pointer"><input type="checkbox" autocomplete="off" style="width:20px;height:20px;accent-color:#0aa688" id="hmiSound"> Sonido · Control y HMI</label>
 <label>Perfil de sonido<select id="hmiSoundMode"></select></label>
 <form id="hmiSurface">
@@ -18694,14 +18694,14 @@ body.mode-hmi #hmiHost{top:0!important}
 #hmiHost #probeStatus{grid-column:1/-1;font-size:12px;line-height:1.35;color:inherit}
 </style>
 <script src="./assets/js/hmi-processes-v435.js"></script>
-<script src="./assets/js/machine-audio.js?v=479"></script>
-<script src="./assets/js/hmi-hoses.js?v=479"></script>
-<script src="./assets/js/hmi-air.js?v=479"></script>
+<script src="./assets/js/machine-audio.js?v=4710"></script>
+<script src="./assets/js/hmi-hoses.js?v=4710"></script>
+<script src="./assets/js/hmi-air.js?v=4710"></script>
 <script src="./assets/js/hmi-network-v440.js"></script>
 <link rel="stylesheet" href="./assets/css/hmi-conveyor-v460.css">
 <script src="./assets/js/hmi-liquid-v467.js?v=4613"></script>
 <script src="./assets/js/hmi-gear-v467.js"></script>
-<script src="./assets/js/hmi-motor-v462.js?v=479"></script>
+<script src="./assets/js/hmi-motor-v462.js?v=4710"></script>
 <style>
 #hmiHost #hmiCanvas .hmi-object[data-type$="motor"]{background:none!important;box-shadow:none!important;border:none!important;overflow:visible!important;padding:0!important}
 #hmiHost :is(#tankVolume,#motorGear,#pumpHydraulics)[hidden]{display:none!important}
@@ -18733,7 +18733,7 @@ body.mode-hmi #hmiHost{top:0!important}
 #hmiHost #pipeTools[hidden],#hmiHost #pipeTools button[hidden]{display:none!important}
 #pipeTools button{border:0;border-radius:7px;background:#dcf6ff;color:#123245;padding:7px;cursor:pointer}
 </style>
-<script src="./assets/js/hmi-editor.js?v=479"></script>
+<script src="./assets/js/hmi-editor.js?v=4710"></script>
 <script id="simuplc-hmi-v1-script">
 (function(){
   'use strict';
@@ -19693,7 +19693,7 @@ body.mode-hmi #hmiHost{top:0!important}
     runtimeTimer=registerSimulationInterval(function(){const painted=processTankSimulation();requestRuntime(false,painted);},40);
     persist();
   }
-  function pauseSimulation(){if(!simulationRunning)return;simulationPaused=!simulationPaused;lastProcessTick=0;if(dom.stop){dom.stop.textContent=simulationPaused?'▶ Continuar':'⏸ Pausa';dom.stop.classList.toggle('paused',simulationPaused);}if(!simulationPaused){syncAllInputs();requestRuntime();}renderMode();}
+  function pauseSimulation(){if(!simulationRunning)return;simulationPaused=!simulationPaused;if(simulationPaused)MachineAudio.clear("hmi");lastProcessTick=0;if(dom.stop){dom.stop.textContent=simulationPaused?'▶ Continuar':'⏸ Pausa';dom.stop.classList.toggle('paused',simulationPaused);}if(!simulationPaused){syncAllInputs();requestRuntime();}renderMode();}
   function stopSimulation(){return stopAllSimulations();}
   function clearAllHmiProcessInputs(){
     for(const tag of virtualContacts.keys())dispatchSimulatorInput(tag,false);
@@ -19717,7 +19717,7 @@ body.mode-hmi #hmiHost{top:0!important}
     updateRuntimeUi();
   }
   function stopAllSimulations(){
-    if(stopAllGuard)return;stopAllGuard=true;MachineAudio.reset();
+    if(stopAllGuard)return;stopAllGuard=true;MachineAudio.clear('hmi');MachineAudio.reset();
     hardStopped=true;simulationRunning=false;simulationPaused=false;clearSimulationSchedulers();lastProcessTick=0;lastRuntimeRequestAt=0;conveyorSpawnTimes.clear();resetBoxesForDesign();
     try{releaseMomentaryButtons();}catch(e){}
     try{clearAllHmiProcessInputs();}catch(e){}
@@ -20784,8 +20784,9 @@ body.mode-hmi #hmiHost{top:0!important}
       sn.setAttribute('data-signal',String(Number(logical)));
     });
   }
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&project)updateRuntimeUi();});
   function updateRuntimeUi(){
-    if(!project||!dom.canvas)return;const liveState=currentState();const externalRunning=!hardStopped&&!!(liveState&&liveState.external&&liveState.simulationOn);const runtimeEnabled=!hardStopped&&(simulationRunning||externalRunning);const state=runtimeEnabled?liveState:{inputs:{},physicalInputs:{},hmiInputs:{},outputs:{},analogInputs:{},analogOutputs:{},analogRuntime:{},analogMeta:{},hmiAnalogInputs:{},physicalAnalogInputs:{},countValues:{},counters:{},simulationOn:false,external:false,runtimeEnabled:false};const running=runtimeEnabled&&!!state.simulationOn;dom.badge.className='hmi-connection-badge '+(running?'online':'offline');dom.badge.innerHTML='<span></span> '+(simulationPaused?'Simulación en pausa':(running?(externalRunning?'Arduino en ejecución':'Simulación activa'):'Simulación detenida'));
+    if(!project||!dom.canvas||document.hidden)return;const liveState=currentState();const externalRunning=!hardStopped&&!!(liveState&&liveState.external&&liveState.simulationOn);const runtimeEnabled=!hardStopped&&(simulationRunning||externalRunning);const state=runtimeEnabled?liveState:{inputs:{},physicalInputs:{},hmiInputs:{},outputs:{},analogInputs:{},analogOutputs:{},analogRuntime:{},analogMeta:{},hmiAnalogInputs:{},physicalAnalogInputs:{},countValues:{},counters:{},simulationOn:false,external:false,runtimeEnabled:false};const running=runtimeEnabled&&!!state.simulationOn;dom.badge.className='hmi-connection-badge '+(running?'online':'offline');dom.badge.innerHTML='<span></span> '+(simulationPaused?'Simulación en pausa':(running?(externalRunning?'Arduino en ejecución':'Simulación activa'):'Simulación detenida'));
     const realTime=externalConnected()||currentControlMode()==='physical';
     if(tempo.disabled!==realTime)tempo.disabled=realTime;
     if(realTime&&tempo.value!=='1')tempo.value='1';
@@ -20802,6 +20803,8 @@ body.mode-hmi #hmiHost{top:0!important}
       if(isMotor(el)){
         if(project.mode==='design'&&el.mechanical==='gear'){node.style.left=el.x+'px';node.style.top=el.y+'px';}
         const motion=runtimeEnabled?motorState(el,state):{rate:0,label:'DETENIDO'};
+        MachineAudio.motor('hmi',el,simulationPaused?0:motion.rate*(motion.phase==='star' ? .76 : 1),
+          el.type==='analog-motor'||!!state.analogMeta?.[cleanTag(el.tag)]?.vfdTag||(!el.starterKind&&!state.analogMeta?.[cleanTag(el.tag)]&&stateHasAnalogTag(el.tag,state)));
         HmiMotor.paint(el,node,motion);
         HmiGear.paint(el,node,motion.rate);
         return;
@@ -20810,6 +20813,8 @@ body.mode-hmi #hmiHost{top:0!important}
         const rate=runtimeEnabled?equipmentRate(el,state):0;
         const shaft=runtimeEnabled&&el.type==='pump'?pumpShaft(el,state):null;
         const rotation=shaft?shaft.rate:rate;
+        MachineAudio.motor('hmi',el,simulationPaused?0:rotation*(shaft?.phase==='star' ? .76 : 1),
+          el.type==='analog-pump'||!!state.analogMeta?.[cleanTag(el.tag)]?.vfdTag,'pump');
         HmiPump.paint(node,el,Math.abs(rotation));
         applyProportionalSpin(node,Math.abs(rotation)*(shaft?.phase==='star'?65:100),'pump');
         const impeller=node.querySelector('.hmi-pump-impeller');
@@ -23652,8 +23657,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script src="./assets/js/fbd/fbd-groups.js"></script>
 <link rel="stylesheet" href="./assets/css/edit-tools.css">
 <script src="./assets/js/shared/edit-history.js"></script>
-<link rel="stylesheet" href="./assets/css/hmi-design.css?v=479">
+<link rel="stylesheet" href="./assets/css/hmi-design.css?v=4710">
 <script src="./assets/js/hmi-design.js?v=412b"></script>
-<style>#hmiPlanBadge::after{content:' · 4.7.9'}</style>
+<style>#hmiPlanBadge::after{content:' · 4.7.10'}</style>
 </body>
 </html>
