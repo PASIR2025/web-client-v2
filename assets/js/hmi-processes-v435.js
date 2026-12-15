@@ -114,7 +114,7 @@ window.HmiProcesses = (() => {
       </g>`;
     }).join('');
   }
-  function svg(el, pct) {
+  function svg(el, pct, mixer=false) {
     const id = 'vessel' + ++sequence;
     const positions=probePositions(el);
     const occupied=['low','high'].filter(k=>el[k+'Input']).map(k=>positions[k]);
@@ -122,7 +122,7 @@ window.HmiProcesses = (() => {
     const gradient = (name, stops, vertical=false) =>
       `<linearGradient id="${id+name}" ${vertical?'x2="0" y2="1"':''}>${stops.map(([x,c])=>`<stop offset="${x}%" stop-color="${c}"/>`).join('')}</linearGradient>`;
     const steel = `url(#${id}s)`, rim = `url(#${id}r)`;
-    return `<svg data-vessel="" viewBox="0 0 240 330" style="position:absolute;inset:0;width:100%;height:89%;pointer-events:auto" aria-label="Tanque vertical">
+    return `<svg data-vessel="" ${mixer?'data-mixer="yes"':''} viewBox="0 0 240 330" style="position:absolute;inset:0;width:100%;height:89%;pointer-events:auto" aria-label="Tanque vertical">
     <defs>
       ${gradient('s',[[0,'#364753'],[7,'#91a4af'],[23,'#f7fcff'],[36,'#c3cfd5'],[69,'#71818b'],[84,'#384955'],[95,'#adbdc5'],[100,'#475862']])}
       ${gradient('r',[[0,'#fff'],[25,'#b3c5cf'],[65,'#455661'],[90,'#263744'],[100,'#9cabba']],true)}
@@ -132,8 +132,8 @@ window.HmiProcesses = (() => {
     <ellipse cx="120" cy="311" rx="103" ry="10" fill="#172c4133"/>
     <g fill="${steel}" stroke="#344957">
       ${[45,171].map(x=>`<rect x="${x}" y="266" width="24" height="42"/><rect x="${x-7}" y="306" width="38" height="6" rx="2"/>`).join('')}
-      <path d="M100 40V10H140V40M106 277V309H134V277"/>
-      <rect x="91" y="6" width="58" height="9" rx="2"/>
+      <path d="M106 277V309H134V277"/><g transform="translate(${mixer?-54:0} 0)"><path d="M100 40V10H140V40"/>
+      <rect x="91" y="6" width="58" height="9" rx="2"/></g>
       <path d="M23 57C23 9 217 9 217 57V255C217 305 23 305 23 255Z"/>
       <path d="M35 43Q93 13 186 35" stroke="white" stroke-width="3" fill="none" opacity=".6"/>
       ${[49,255].map(y=>`<rect x="19" y="${y}" width="202" height="10" rx="3" fill="${rim}"/>${[29,59,90,120,150,181,211].map(x=>`<circle cx="${x}" cy="${y+5}" r="3" fill="${steel}"/>`).join('')}`).join('')}
@@ -143,8 +143,10 @@ window.HmiProcesses = (() => {
       <rect x="46" y="63" width="148" height="186" fill="#183142"/>
       <g data-water="" style="transform:translateY(${186*(1-pct/100)}px);transition:transform .22s linear">
         <rect x="46" y="63" width="148" height="188" fill="${color(el)}"/>
+        ${mixer?`<g transform="translate(120 71) scale(1 .13)"><g data-swirl opacity="0" fill="none" stroke="#e0fbff" stroke-width="5" stroke-linecap="round"><path d="M-64 0A64 64 0 0 1 45 -45M61 18A64 64 0 0 1 -31 56M-37 -8A38 38 0 1 0 20 -31"/></g></g>`:''}
         <ellipse cx="120" cy="63" rx="74" ry="5" fill="white" opacity=".35"/>
       </g>
+      ${mixer?HmiMixer.internals(steel):''}
       <rect x="46" y="63" width="148" height="186" fill="url(#${id}g)"/>
       ${Array.from({length:19},(_,i)=>`<path d="M194 ${72.3+i*9.3}h-${i%5===4?22:10}" stroke="#effaff" stroke-width="1.6"/>`).join('')}
     </g>

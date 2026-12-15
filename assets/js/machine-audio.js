@@ -122,10 +122,10 @@ window.MachineAudio=(()=>{
       g.cancelAndHoldAtTime?.(now);
       if(!g.cancelAndHoldAtTime)g.cancelScheduledValues?.(now);
       if(focus&&active.length>1){
-        const level=v===focus ? .52 : target*.52;
+        const level=(v===focus ? .52 : target*.52)*v.level;
         g.setTargetAtTime(level,now,.055);
-        g.setTargetAtTime(target,now+.88,.26);
-      }else g.setTargetAtTime(target,now,.12);
+        g.setTargetAtTime(target*v.level,now+.88,.26);
+      }else g.setTargetAtTime(target*v.level,now,.12);
     }
   }
   function stop(id,coast=false){
@@ -133,12 +133,17 @@ window.MachineAudio=(()=>{
     voices.delete(id);rest();if(!v.preview)balance();
     if(!v.src)return;
     const now=context.currentTime;
-    const duration=coast&&enabled&&!document.hidden ? .85 : .08;
+    const duration=coast&&enabled&&!document.hidden ? (v.vfd?1.05:.85) : .08;
     const gain=v.gain.gain;
     gain.cancelAndHoldAtTime?.(now);
     if(!gain.cancelAndHoldAtTime)gain.cancelScheduledValues?.(now);
-    if(coast)v.src.playbackRate.linearRampToValueAtTime?.(.12,now+duration);
-    gain.linearRampToValueAtTime?.(0,now+duration);
+    if(coast){
+      const pitch=v.src.playbackRate;
+      pitch.cancelAndHoldAtTime?.(now);
+      if(!v.vfd)pitch.linearRampToValueAtTime?.(.12,now+duration);
+      else gain.setTargetAtTime(0,now,.18);
+    }
+    if(!v.vfd||!coast)gain.linearRampToValueAtTime?.(0,now+duration);
     v.src.stop(now+duration);
   }
   function stopAll(){for(const id of voices.keys())stop(id);}
@@ -165,14 +170,14 @@ window.MachineAudio=(()=>{
       if(!preview){reconcile();return;}
     }
     if(context.state!=='running')return;
-    const v={...spec,preview};voices.set(id,v);
+    const v={level:1,...spec,preview};voices.set(id,v);
     try{
       const buffer=await load(v.tone);
       if(voices.get(id)!==v)return;
       const src=context.createBufferSource(),gain=context.createGain();
       v.src=src;v.gain=gain;src.buffer=buffer;src.loop=!preview;
       [src.loopStart,src.loopEnd]=loop(v.tone);src.playbackRate.value=v.rate;
-      gain.gain.value=.45;src.connect(gain).connect(bus);
+      gain.gain.value=.45*v.level;src.connect(gain).connect(bus);
       src.onended=()=>{if(voices.get(id)===v){voices.delete(id);rest();}};
       src.start();if(!preview)balance(v);
     }catch{if(voices.get(id)===v)voices.delete(id);}
@@ -182,13 +187,19 @@ window.MachineAudio=(()=>{
     const next=new Map();
     for(const r of Array.from(requests.values()).reverse()){
       if(!flags[r.category]||next.has(r.key)||next.size>=3)continue;
-      next.set(r.key,{tone:r.vfd?driveTone:tone==='auto'?'suave':tone,rate:r.rate});
+      next.set(r.key,{tone:r.vfd?driveTone:tone==='auto'?'suave':tone,rate:r.rate,level:r.level,vfd:r.vfd});
     }
     for(const id of voices.keys())if(id!=='preview'&&!next.has(id))stop(id,!Array.from(requests.values()).some(r=>r.key===id));
     for(const [id,spec] of next){
       const v=voices.get(id);
       if(v?.tone!==spec.tone){stop(id);start(id,spec);}
-      else if(v.rate!==spec.rate){
+      else if(v.rate!==spec.rate||v.level!==spec.level){
+        v.level=spec.level;
+        if(v.gain&&spec.vfd){
+          const gain=v.gain.gain;
+          gain.cancelAndHoldAtTime?.(context.currentTime);
+          gain.setTargetAtTime(.45*v.level/Math.sqrt(next.size),context.currentTime,.095);
+        }
         if(v.gain&&spec.rate-v.rate>.18)balance(v);
         v.rate=spec.rate;v.src?.playbackRate.setTargetAtTime(v.rate,context.currentTime,.12);
       }
@@ -198,9 +209,10 @@ window.MachineAudio=(()=>{
     const id=owner+':'+e.id;
     if(!speed){if(requests.delete(id))reconcile();return;}
     const rate=Math.round(100*Math.max(.38,Math.min(1.35,Math.abs(speed))))/100;
+    const level=vfd?Math.min(1,Math.round(100*Math.abs(speed)/.32)/100):1;
     const old=requests.get(id),key='drive:'+String(e.tag||id).toUpperCase();
-    if(old?.rate===rate&&old.vfd===vfd&&old.key===key&&old.category===category)return;
-    requests.set(id,{key,rate,vfd,category});reconcile();
+    if(old?.rate===rate&&old.level===level&&old.vfd===vfd&&old.key===key&&old.category===category)return;
+    requests.set(id,{key,rate,vfd,category,level});reconcile();
   }
   function clear(owner){
     for(const id of requests.keys())if(id.startsWith(owner+':'))requests.delete(id);

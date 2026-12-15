@@ -15,7 +15,7 @@ window.HmiNetwork = (() => {
     for(const [tag,keys] of [[tank.tag3,['supply','inlet']],[tank.tag4,['outlet']]]){
       if(!tag || /[,;|]/.test(tag))continue;
       const candidates=elements.filter(e=>e.tag===tag && e.id &&
-        !(tank.type==='tank' && e.type.startsWith('analog-')) &&
+        !(tank.type==='tank' && e.type==='analog-valve') &&
         ports.some(([key,,types])=>keys.includes(key)&&types.includes(e.type)));
       if(candidates.length!==1)continue;
       const device=candidates[0];
@@ -40,10 +40,10 @@ window.HmiNetwork = (() => {
       const select = field(key);
       select.replaceChildren(new Option('Sin conectar',''));
       for (const [i,el] of elements.entries()) {
-        if (tank.type==='tank' && el.type.startsWith('analog-'))continue;
+        if (tank.type==='tank' && el.type==='analog-valve')continue;
         if(types.includes('pump')){
           const side=key.replace('2','');
-          if(Object.entries(links).some(([k,id])=>k!==key&&id===el.id))continue;
+          if(Object.entries(links).some(([k,id])=>k!==key&&k.replace('2','')===side&&id===el.id))continue;
           if(elements.some(t=>t!==tank&&[t.liquidPorts?.[side],t.liquidPorts?.[side+'2']].includes(el.id)))continue;
         }
         if (types.includes(el.type)) select.add(new Option((el.type.startsWith('analog-')?'Proporcional · ':'')+el.label+' · '+(el.tag||'sin señal')+' · #'+(i+1),el.id));
@@ -63,7 +63,7 @@ window.HmiNetwork = (() => {
     const inlet=elements.find(e=>e.id===links.inlet);
     if(inlet?.feedPumpId){
       const source=elements.find(e=>e.id===inlet.feedPumpId);
-      if(source && (tank.type!=='tank'||source.type==='pump'))links.supply ||= source.id;
+      if(source)links.supply ||= source.id;
       delete inlet.feedPumpId;
     }
     const outlet=elements.find(e=>e.id===links.outlet);
@@ -75,7 +75,7 @@ window.HmiNetwork = (() => {
   function routes(tank,elements) {
     const links = tank.liquidPorts || {};
     const paths = [];
-    const device = k => elements.find(e=>e.id===links[k] && !(tank.type==='tank' && e.type.startsWith('analog-')) && ports.find(p=>p[0]===k)[2].includes(e.type));
+    const device = k => elements.find(e=>e.id===links[k] && !(tank.type==='tank' && e.type==='analog-valve') && ports.find(p=>p[0]===k)[2].includes(e.type));
     for(const [side,key,gate] of [['fill','supply','inlet'],['drain','discharge','outlet']]){
       const keys=[key,key+'2'].filter(k=>links[k]);
       if(!keys.length&&links[gate])keys.push(null);
@@ -92,40 +92,64 @@ window.HmiNetwork = (() => {
   }
 
   const svg = tag => document.createElementNS('http://www.w3.org/2000/svg',tag);
-  let lines=[],points=[],editing=false,pending,selected,ui,allowed,commit,tools,toggle;
+  let lines=[],points=[],editing=false,pending,selected,ui,allowed,commit,tools;
   const pump=e=>ports[0][2].includes(e.type);
   const valve=e=>ports[1][2].includes(e.type);
   const vessel=e=>HmiProcesses.vertical(e)&&e.analogMode==='process';
   const hint='Elige una salida naranja y una entrada azul, o toca un tubo.';
   function status(message,line){
     selected=line;
+    tools.hidden=!line&&!message;
+    for(const p of points)if(p.dot)p.dot.dataset.ready=pending?'yes':'no';
     tools.firstChild.textContent=message;
     for(const button of tools.querySelectorAll('button:not(:last-child)'))button.hidden=!line;
     for(const item of lines)item.strokes[0].setAttribute('stroke',item===line?'#15ebdc':'#102232');
   }
   function bind(dom,canEdit,change){
     ui=dom;allowed=canEdit;commit=change;
-    toggle=document.getElementById('hmiPipes');
     tools=document.createElement('div');
-    tools.id='pipeTools';
-    tools.hidden=true;
-    tools.innerHTML='<span role="status"></span><button>Auto</button><button>Desconectar</button><button>Listo</button>';
+    tools.id='pipeTools';tools.hidden=true;
+    tools.innerHTML='<span role="status"></span><button>Automático</button><button>+ Codo</button><button>− Codo</button><button>Desconectar</button><button>Listo</button>';
     dom.shell.append(tools);
-    const [auto,remove,done]=tools.querySelectorAll('button');
-    toggle.onclick=()=>{
-      if(!editing&&!allowed())return;
-      editing=!editing;
-      pending=null;
-      status(hint);
-      commit();
-    };
-    done.onclick=()=>toggle.click();
+    const [auto,add,remove,disconnect,done]=tools.querySelectorAll('button');
+    function clear(){pending=null;status('');position();}
+    done.onclick=clear;
     auto.onclick=()=>finish(false);
-    remove.onclick=()=>finish(true);
+    disconnect.onclick=()=>finish(true);
+    add.onclick=()=>bendAt(1);
+    remove.onclick=()=>bendAt(-1);
+    dom.host.addEventListener('pointerdown',ev=>{
+      if(!tools.hidden&&!tools.contains(ev.target)&&!ev.target.closest('[data-pipe-edit]'))clear();
+    },true);
+    window.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!tools.hidden)clear();});
+  }
+  function setPath(item,via){
+    const routes=item.a.pipeRoutes ||= {};
+    routes[item.b.id]=via;
+  }
+  function bendAt(delta){
+    if(!selected||!allowed())return;
+    const {pts,index:i}=selected;
+    const via=pts.slice(1,-1);
+    if(delta<0)via.splice(Math.min(i,via.length-1),1);
+    else{
+      const a=pts[i],b=pts[i+1],axis=Math.abs(a[0]-b[0])>Math.abs(a[1]-b[1])?1:0;
+      const mid=a.map((x,k)=>(2*x+b[k])/3),offset=mid.slice();
+      offset[axis]+=36;
+      const end=a.map((x,k)=>(x+2*b[k])/3),back=end.slice();
+      end[axis]=offset[axis];
+      via.splice(i,0,mid,offset,end,back);
+    }
+    setPath(selected,via);commit();
   }
   function finish(remove){
     if(!selected||!allowed())return;
     const {a,b,tank,path}=selected;
+    if(remove&&tank?.nozzles){
+      if(a===tank)delete tank.nozzles[valve(b)?'outlet':path.key];
+      if(b===tank)delete tank.nozzles[valve(a)?'inlet':path.key];
+    }
+    if(a.pipeRoutes)delete a.pipeRoutes[b.id];
     if(a.pipeBend?.to===b.id)delete a.pipeBend;
     if(remove){
       if(!tank)delete b.feedPumpId;
@@ -154,24 +178,32 @@ window.HmiNetwork = (() => {
   }
   function connect(point,elements){
     if(!allowed())return;
-    if(!pending||pending.out===point.out){
+    if(!pending||pending===point||(pending.out===point.out&&!vessel(point.el)&&!vessel(pending.el))){
       pending=point;
-      status(point.out?'Ahora toca una entrada azul.':'Ahora toca una salida naranja.');
+      status(vessel(point.el)?'Toca la bomba o válvula.':pump(point.el)?'Elige una boca del tanque o una válvula.':point.out?'Toca una entrada.':'Toca una salida.');
       position();
       return;
     }
-    const a=point.out?point.el:pending.el,b=point.out?pending.el:point.el;
+    // The pump determines flow direction. A tank nozzle can serve either side.
+    const fromPoint=vessel(point.el)?!pending.out:point.out;
+    const a=fromPoint?point.el:pending.el,b=fromPoint?pending.el:point.el;
+    const nozzle=vessel(point.el)?point:pending;
+    function rememberPort(tank,key){
+      if(!vessel(nozzle.el))return;
+      (tank.nozzles ||= {})[key]=nozzle.out?'bottom':'top';
+    }
     pending=null;
     position();
     const tanks=elements.filter(vessel);
     if(pump(b)){
       const source=vessel(a)?a:tanks.find(t=>t.liquidPorts?.outlet===a.id);
       if(!source)return status('Conecta primero el tanque a la válvula de salida.');
-      if(source.type==='tank'&&b.type==='analog-pump')return status('Selecciona tanque analógico para una bomba con variador.');
+
       const links=source.liquidPorts ||= {};
-      if((links.discharge&&links.discharge2)||Object.values(links).includes(b.id)||tanks.some(t=>t.liquidPorts?.discharge===b.id||t.liquidPorts?.discharge2===b.id))
+      if((links.discharge&&links.discharge2)||tanks.some(t=>t.liquidPorts?.discharge===b.id||t.liquidPorts?.discharge2===b.id))
         return status('Boca ocupada. Desconecta la bomba primero.');
-      links[links.discharge?'discharge2':'discharge']=b.id;
+      const key=links.discharge?'discharge2':'discharge';
+      rememberPort(source,key);links[key]=b.id;
       commit();
       return;
     }
@@ -181,7 +213,7 @@ window.HmiNetwork = (() => {
     if(a===b||(!valve(b)&&!vessel(b))||(!pump(a)&&!vessel(a)&&!valve(a))||
        (vessel(a)&&!valve(b))||(valve(a)&&!vessel(b)))return error();
     const upstream=elements.find(e=>pump(e)&&e.id===a.feedPumpId);
-    if(tank?.type==='tank'&&[a,b,upstream].some(e=>e?.type.startsWith('analog-')))
+    if(tank?.type==='tank'&&[a,b].some(e=>e.type==='analog-valve'))
       return status('Para equipos proporcionales, cambia el tanque a analógico en Pro.');
     const occupied=()=>status('Boca ocupada. Toca la tubería y elige Desconectar.');
     if(valve(b)&&(b.feedPumpId||tanks.some(t=>t.liquidPorts?.outlet===b.id)))return occupied();
@@ -191,8 +223,9 @@ window.HmiNetwork = (() => {
     else{
       const links=tank.liquidPorts ||= {};
       const key=pump(a)?(links.supply?'supply2':'supply'):valve(a)?'inlet':'outlet';
-      if((pump(a)&&Object.values(links).includes(a.id))||links[key]||(key==='inlet'&&links.supply&&upstream)||
+      if(links[key]||(key==='inlet'&&links.supply&&upstream)||
         (key==='outlet'&&tanks.some(t=>t.liquidPorts?.inlet===b.id)))return occupied();
+      rememberPort(tank,key);
       links[key]=key==='outlet'?b.id:a.id;
       if(key==='inlet'&&upstream){links.supply=upstream.id;delete a.feedPumpId;}
     }
@@ -201,12 +234,8 @@ window.HmiNetwork = (() => {
   }
   function draw(canvas,elements){
     lines=[];points=[];
-    if(!allowed())editing=false;
-    tools.hidden=!editing;
-    toggle.disabled=!allowed();
-    toggle.setAttribute('aria-pressed',String(editing));
-    pending=null;
-    status(hint);
+    editing=allowed();
+    pending=null;status('');
     const layer=svg('svg'),overlay=svg('svg');
     for(const el of [layer,overlay])el.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible';
     overlay.style.zIndex=200;
@@ -237,14 +266,20 @@ window.HmiNetwork = (() => {
         dot.dataset.equipment=el.id;
         dot.setAttribute('fill',out?'#ff952c':'#0088df');
         dot.setAttribute('stroke','white');
+        dot.dataset.owner=String(nodes.get(el.id).classList.contains('selected'));
+        const title=svg('title');title.textContent=vessel(el)?(out?'Boca inferior':'Boca superior'):out?'Salida':'Entrada';dot.append(title);
         dot.style.cssText='pointer-events:all;touch-action:none;cursor:pointer';
-        dot.onpointerdown=ev=>{ev.stopPropagation();connect(point,elements);};
+        dot.onpointerdown=ev=>{ev.stopPropagation();ui.host.classList.remove('hmi-settings-open');connect(point,elements);};
         overlay.append(dot);
       }
     }
     function add(a,b,tank,path){
+      if(!a||!b)return;
       if(lines.some(l=>l.a===a&&l.b===b))return;
-      const start=lookup.get(a)?.[1],end=lookup.get(b)?.[0];
+      const key=valve(a)&&b===tank?'inlet':valve(b)&&a===tank?'outlet':path?.key;
+      const nozzle=tank?.nozzles?.[key];
+      const start=lookup.get(a)?.[a===tank&&nozzle==='top'?0:1];
+      const end=lookup.get(b)?.[b===tank&&nozzle==='bottom'?1:0];
       if(!start||!end)return;
       const group=svg('g');
       group.setAttribute('fill','none');
@@ -271,15 +306,26 @@ window.HmiNetwork = (() => {
       hit.onpointerdown=ev=>{
         ev.stopPropagation();
         pending=null;
-        status('Arrastra el tubo para mover el codo.',item);
-        drag={x:ev.clientX,y:ev.clientY,id:ev.pointerId};
+        const r=canvas.getBoundingClientRect(),scale=r.width/canvas.offsetWidth;
+        const x=(ev.clientX-r.left)/scale,y=(ev.clientY-r.top)/scale;
+        let nearest=Infinity,axis;
+        const pts=item.pts;
+        for(let j=0;j<pts.length-1;j++){
+          const [u,v]=pts[j],[w,z]=pts[j+1];
+          const t=Math.max(0,Math.min(1,((x-u)*(w-u)+(y-v)*(z-v))/((w-u)**2+(z-v)**2||1)));
+          const d=Math.hypot(x-u-t*(w-u),y-v-t*(z-v));
+          if(d<nearest){nearest=d;item.index=j;axis=Math.abs(w-u)>Math.abs(z-v)?1:0;}
+        }
+        status('Mover tramo',item);
+        drag={x:ev.clientX,y:ev.clientY,id:ev.pointerId,pts,axis,r,scale};
         hit.setPointerCapture(ev.pointerId);
       };
       hit.onpointermove=ev=>{
         if(drag?.id!==ev.pointerId||!allowed()||Math.hypot(ev.clientX-drag.x,ev.clientY-drag.y)<4)return;
-        const r=canvas.getBoundingClientRect();
-        const axis=(offset,size,max)=>Math.max(0,Math.min(max,5*Math.round(offset*max/size/5)));
-        a.pipeBend={to:b.id,x:axis(ev.clientX-r.left,r.width,canvas.offsetWidth),y:axis(ev.clientY-r.top,r.height,canvas.offsetHeight)};
+        const {pts,axis,r,scale}=drag;
+        const value=(axis?ev.clientY-r.top:ev.clientX-r.left)/scale;
+        const others=lines.filter(l=>l!==item).map(l=>l.pts);
+        setPath(item,HmiHoses.slide(pts,item.index,axis,value,others,7/scale));
         drag.changed=true;
         position();
       };
@@ -301,6 +347,7 @@ window.HmiNetwork = (() => {
     // Split a shared suction or delivery port into two independently animated branches.
     for(const port of points){
       const branches=lines.filter(l=>l.path&&(port.out?l.start:l.end)===port);
+      if(branches.some(l=>l.start===port&&l.end===port)||lines.some(l=>port.out?l.end===port:l.start===port))continue;
       if(branches.length!==2)continue;
       const [one,two]=branches;
       const group=svg('g');
@@ -334,7 +381,7 @@ window.HmiNetwork = (() => {
     }else{
       const matrix=target.getScreenCTM();
       if(!matrix)return;
-      const local=valve(el)?new DOMPoint(out?234:6,108):new DOMPoint(120,out?306:8);
+      const local=valve(el)?new DOMPoint(out?234:6,108):new DOMPoint(!out&&target.dataset.mixer?66:120,out?306:8);
       ({x,y}=local.matrixTransform(matrix));
     }
     Object.assign(p,{x:(x-rect.left)/scale-dx*2,y:(y-rect.top)/scale-dy*2,dx,dy});
@@ -344,7 +391,7 @@ window.HmiNetwork = (() => {
       dot.setAttribute('stroke-width',(pending===p?5:2)/scale);
     }
   }
-  function route(a,b,bend){
+  function route(a,b,bend,item){
     const stub=p=>({x:p.x+24*p.dx,y:p.y+24*p.dy});
     const u=stub(a),v=stub(b);
     const pts=[a,u];
@@ -361,6 +408,13 @@ window.HmiNetwork = (() => {
       pts.push({...u,[axis]:mid},{...v,[axis]:mid});
     }
     pts.push(v,b);
+    if(item){
+      const via=item.a.pipeRoutes?.[item.b.id];
+      const xy=p=>[p.x,p.y];
+      item.pts=HmiHoses.simplify(via?[xy(a),...via,xy(b)]:pts.map(xy));
+      if(item.pts.length<2)item.pts=[xy(a),xy(b)];
+      if(via)return HmiHoses.rounded(item.pts);
+    }
     const dist=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y);
     const path=pts.filter((p,i)=>!i||dist(p,pts[i-1])>.01);
     let result='M'+a.x+' '+a.y;
@@ -404,7 +458,7 @@ window.HmiNetwork = (() => {
           dot.setAttribute('cx',junction.x);dot.setAttribute('cy',junction.y);
         }
       }
-      const d=route(first,last,bend?.to===b.id&&Number.isFinite(bend.x)&&Number.isFinite(bend.y)?bend:null);
+      const d=route(first,last,bend?.to===b.id&&Number.isFinite(bend.x)&&Number.isFinite(bend.y)?bend:null,item);
       for(const line of strokes)line.setAttribute('d',d);
       if(strokes[4])strokes[4].setAttribute('stroke-width',Math.max(18,22/scale));
     }

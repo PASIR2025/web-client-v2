@@ -42,7 +42,7 @@ window.HmiLiquid=(()=>{
           if(!pump)continue;
           if(!pumps.has(pump))pumps.set(pump,{pump,rate:read(pump)});
           const edge=pumps.get(pump),end=fill?'to':'from';
-          if(edge[end]||(t.type==='tank'&&pump.type==='analog-pump'))edge.rate=0;
+          if(edge[end])edge.rate=0;
           edge[end]=entry;
           edge.rate*=opening;
           if(!fill||edge.nominal==null)edge.nominal=legacy;
@@ -52,7 +52,13 @@ window.HmiLiquid=(()=>{
     }
     for(const edge of pumps.values()){
       edge.nominal=timing(edge.from?.t,edge.to?.t,edge.pump).rate;
-      if(edge.to===edge.from||dry.has(edge.pump))edge.rate=0;
+      if(dry.has(edge.pump))edge.rate=0;
+      // A closed loop neither competes for capacity nor creates liquid.
+      if(edge.to&&edge.to===edge.from){
+        rates.set(edge.pump,edge.rate);
+        edge.to.fill+=edge.rate;edge.to.drain+=edge.rate;
+        continue;
+      }
       edges.push(edge);
     }
     for(const e of edges){

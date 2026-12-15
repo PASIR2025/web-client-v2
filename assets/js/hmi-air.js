@@ -179,7 +179,7 @@ window.HmiAir=(()=>{
     },true);
     const style=document.createElement('style');
     style.textContent=`
-      #hmiHost #hmiPlanBadge::after{content:' · 4.7.12'}
+      #hmiHost #hmiPlanBadge::after{content:' · 4.7.13'}
       #hmiHost #hmiCanvas .air-single .retract-cmd{display:none!important}
       #hmiHost #hmiCanvas .air-single .hmi-cylinder-barrel i:before{
         content:"";position:absolute;right:0;top:20%;height:60%;
@@ -188,9 +188,9 @@ window.HmiAir=(()=>{
     `;
     document.head.append(style);
     const version=field('hmiTools')?.querySelector('strong');
-    if(version)version.textContent=version.textContent.replace('4.7.0','4.7.12');
+    if(version)version.textContent=version.textContent.replace('4.7.0','4.7.13');
     const name=dom.host.querySelector('[data-hmi-add="solenoid"] span');
-    if(name)name.textContent='Electroválvula 3/2 · 5/2';
+    if(name)name.textContent='Electroválvula 3/2 · 4/2 · 5/2';
     panel.querySelector('strong').insertAdjacentHTML('afterend',`
       <label>Efecto del cilindro<select id="airEffect"><option value="double">Doble efecto · A y B</option><option value="single">Simple efecto · retorno por muelle</option></select></label>
       <label>Distribuidor<select id="airWays"><option value="52">5/2 · doble efecto</option><option value="42">4/2 · escape común</option><option value="32">3/2 · simple efecto</option></select></label>
@@ -419,8 +419,8 @@ window.HmiAir=(()=>{
     field('airSpring').parentElement.hidden=!valve(e);
     field('airSpring').value=e.spring?'spring':'memory';
     const select=field('airFrom');
-    select.parentElement.hidden=e.type==='air-muffler'||e.type==='air-tank'||!!accessories[e.type];
-    select.parentElement.firstChild.nodeValue=cylinder(e)?(single(e)?'Válvula 3/2 · A ':'Válvula 5/2 · A y B '):'Alimentación · P ';
+    select.parentElement.hidden=!cylinder(e)||!!projectOf().airNet;
+    select.parentElement.firstChild.nodeValue=cylinder(e)?(single(e)?'Válvula 3/2 · A ':'Válvula 4/2 o 5/2 · A y B '):'Alimentación · P ';
     select.replaceChildren(new Option(cylinder(e)?'Mando directo del PLC':'Sin conectar',''));
     items().forEach((src,i)=>{
       if(accepts(e,src))select.add(new Option(src.label+' · #'+(i+1),src.id));

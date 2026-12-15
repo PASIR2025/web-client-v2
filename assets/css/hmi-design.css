@@ -484,3 +484,18 @@
  #hmiHost:not(.hmi-kiosk) .hmi-app-shell:not(.operation-mode) #hmiPalette:not(.open){display:none!important}
  #hmiHost:not(.hmi-kiosk):not(.hmi-library-open) .hmi-app-shell:not(.operation-mode) .hmi-editor-layout{grid-template-columns:minmax(0,1fr)!important}
 }
+#hmiHost #pipeTools:not([hidden]){
+ position:fixed;top:74px;bottom:auto;right:8px;left:auto;transform:none;display:flex;
+ flex-flow:column nowrap;align-items:stretch;width:118px;box-sizing:border-box;gap:5px;
+ background:#112333;color:#e3f6ff;padding:7px;border:1px solid #52958b;border-radius:14px;
+ max-height:calc(100dvh - 94px);overflow:auto;z-index:9999998;text-align:center;font:600 12px system-ui
+}
+#hmiHost #pipeTools button{min-height:37px;background:#243e52;color:white;font:600 13px system-ui}
+#hmiHost #pipeTools button:last-child{background:#097964}
+#hmiHost #pipeTools button:nth-last-child(2){color:#ffb7b1}
+#hmiHost:has(#pipeTools:not([hidden])) :is(.edit-actions,#hmiProperties){display:none!important}
+#hmiCanvas circle[data-pipe-edit]{opacity:.45}
+#hmiCanvas circle[data-pipe-edit]:is([data-ready=yes],[data-owner=true],:hover){opacity:1}
+#hmiHost #hmiCanvas .motor-section.mixer-head{height:100%!important}
+#hmiHost #hmiCanvas .mixer-head~.hmi-motor-state{display:none!important}
+#hmiCanvas .hmi-object:has(.mixer-head){z-index:5}

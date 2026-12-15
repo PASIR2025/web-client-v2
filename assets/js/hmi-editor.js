@@ -25,8 +25,6 @@ window.createHmiEditor = ({dom,selected,project,locked,state,metadata}) => {
   };
   const bar=make(host,'div','edit-actions');
   bar.hidden=true;
-  const pipes=byId('hmiPipes');
-  pipes.addEventListener('click',close);
   const active=()=>project()?.mode==='design' && selected();
   function open(){
     if(!active())return;
@@ -79,7 +77,7 @@ window.createHmiEditor = ({dom,selected,project,locked,state,metadata}) => {
   }
   function startPick(field){
     if(!active()||locked())return;
-    const ids=new Set(Array.from(field.options,o=>o.value).filter(Boolean));
+    const ids=new Set(Array.from(field.options,o=>o.disabled?"":o.value).filter(Boolean));
     const matches=Array.from(canvas.querySelectorAll('.hmi-object')).filter(n=>ids.has(n.dataset.id));
     if(!matches.length)return;
     picking=field;
@@ -108,7 +106,7 @@ window.createHmiEditor = ({dom,selected,project,locked,state,metadata}) => {
       }
       const opened=host.classList.contains('hmi-settings-open');
       if(opened)sync();
-      bar.hidden=!node||opened||pipes.getAttribute('aria-pressed')==='true'||!!picking||host.classList.contains('hmi-kiosk');
+      bar.hidden=!node||opened||!!picking||host.classList.contains('hmi-kiosk');
       if(!el||el!==sizing||el.pinned||bar.hidden)sizing=null;
       canvas.classList.toggle('is-sizing',!!sizing);
       size.setAttribute('aria-pressed',String(!!sizing));
@@ -232,12 +230,12 @@ window.createHmiEditor = ({dom,selected,project,locked,state,metadata}) => {
   }
   function sync(){
     for(const {input,range} of ranges){range.value=input.value;range.disabled=input.disabled;}
-    for(const field of panel.querySelectorAll('#flowPorts select,#beltMotor,#boxBelt')){
+    for(const field of panel.querySelectorAll('#flowPorts select,#beltMotor,#boxBelt,#mixerTank')){
       if(!field.parentElement.querySelector('.pick-device')){
         const b=button(field.parentElement,'Elegir en el lienzo',()=>startPick(field));
         b.className='pick-device';
       }
-      field.parentElement.querySelector('.pick-device').hidden=!Array.from(field.options).some(o=>o.value&&project().elements.some(el=>el.id===o.value));
+      field.parentElement.querySelector('.pick-device').hidden=!Array.from(field.options).some(o=>!o.disabled&&o.value&&project().elements.some(el=>el.id===o.value));
     }
   }
   panel.addEventListener('change',()=>schedule());

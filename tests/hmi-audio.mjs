@@ -35,7 +35,7 @@ Object.assign(AudioContext.prototype,{
   state:'running',
   createGain(){return {gain:{events:[],setTargetAtTime(value,t){this.events.push([value,t]);}},connect:n=>n};},
   decodeAudioData:async()=>({getChannelData:()=>new Float32Array(80000),sampleRate:16000}),
-  createBufferSource(){return {connect(n){this.output=n;return n;},playbackRate:{setTargetAtTime(){}},start(){if(this.loop)loops.push(this);},stop(){this.stopped=true;}};}
+  createBufferSource(){return {connect(n){this.output=n;return n;},playbackRate:{setTargetAtTime(){}},start(){if(this.loop)loops.push(this);},stop(when){this.stopped=true;this.until=when;}};}
 });
 select.value='global';select.onchange();
 MachineAudio.motor('control',{id:'main',tag:'M1'},.6,true);
@@ -51,6 +51,14 @@ assert.equal(previous.at(-1)[0],incoming.at(-1)[0]);
 assert.ok(previous.at(-1)[1]>previous.at(-2)[1]);
 MachineAudio.motor('hmi',{id:'alias',tag:'M1'},1,true);
 assert.ok(previous.at(-2)[0]>incoming.at(-2)[0]);
+MachineAudio.motor('control',{id:'main',tag:'M1'},0,true);
+MachineAudio.motor('hmi',{id:'alias',tag:'M1'},.16,true);
+const half=previous.at(-1)[0];
+MachineAudio.motor('hmi',{id:'alias',tag:'M1'},.04,true);
+assert(previous.at(-1)[0]<half);
+MachineAudio.motor('hmi',{id:'alias',tag:'M1'},0,true);
+assert.equal(previous.at(-1)[0],0);
+assert(loops[0].until>=1);
 select.value='taps';select.onchange();
 assert(loops.every(n=>n.stopped));
 console.log('OK · fuente única por motor, variador automático y silencio por perfil');

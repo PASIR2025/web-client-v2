@@ -57,12 +57,12 @@ window.HmiMotor=(()=>{
       </g>
     </g></svg>`;
   }
-  function paint(el,node,{rate,label,phase}){
+  function paint(el,node,{rate,label,phase,hz}){
     const drive=el.type==='analog-motor',active=!!rate;
     const shaft=node.querySelector('[data-shaft]');
     const prev=shaft.lastMotion;
-    if(prev&&prev.rate===rate&&prev.label===label&&prev.phase===phase&&prev.hz===el.driveHz)return;
-    shaft.lastMotion={rate,label,phase,hz:el.driveHz};
+    if(prev&&prev.rate===rate&&prev.label===label&&prev.phase===phase&&prev.actual===hz&&prev.hz===el.driveHz)return;
+    shaft.lastMotion={rate,label,phase,actual:hz,hz:el.driveHz};
     for(const k of ['fault','star','delta','main-only'])node.classList.toggle(k,k===phase);
     node.classList.toggle('on',active);
     node.classList.toggle('reverse',rate<0);
@@ -92,10 +92,10 @@ window.HmiMotor=(()=>{
       }
       shaft.dataset.speed=String(speed);
     }
-    const display=drive?(Math.abs(rate)*(el.driveHz===60?60:50)).toFixed(1)+' Hz':phase==='star'?'Y':phase==='delta'?'Δ':active?(rate>0?'↻ RUN':'↺ RUN'):phase==='fault'?'FAULT':'STOP';
+    const display=Number.isFinite(hz)?hz.toFixed(1)+' Hz':drive?(Math.abs(rate)*(el.driveHz===60?60:50)).toFixed(1)+' Hz':phase==='star'?'Y':phase==='delta'?'Δ':active?(rate>0?'↻ RUN':'↺ RUN'):phase==='fault'?'FAULT':'STOP';
     node.querySelector('[data-drive-display]').textContent=display;
     node.querySelector('[data-motor-light]').setAttribute('fill',phase==='fault'?'#ff514c':active?'#36ffaa':'#869cad');
-    node.querySelector('.hmi-motor-state').textContent=drive?(rate<0?'← ':rate>0?'→ ':'')+(100*Math.abs(rate)).toFixed(1)+' %':label;
+    node.querySelector('.hmi-motor-state').textContent=Number.isFinite(hz)?display:drive?(rate<0?'← ':rate>0?'→ ':'')+(100*Math.abs(rate)).toFixed(1)+' %':label;
   }
   return {markup,paint};
 })();

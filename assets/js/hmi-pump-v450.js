@@ -38,11 +38,11 @@ window.HmiPump=(()=>{
         <circle data-run="" cx="${drive?32:65}" cy="${drive?44:37}" r="5" fill="#80949e"/>
       </g></svg>`;
   }
-  function paint(node,el,rate){
+  function paint(node,el,rate,hz){
     const lamp=node.querySelector('[data-run]');
     lamp.setAttribute('fill',rate>0?'#38ff93':'#80949e');
     const display=node.querySelector('[data-hz]');
-    if(display)display.textContent=(rate*(el.driveHz===60?60:50)).toFixed(1)+' Hz';
+    if(display)display.textContent=(hz??rate*(el.driveHz===60?60:50)).toFixed(1)+' Hz';
   }
   return {markup,paint};
 })();
