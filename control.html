@@ -3650,7 +3650,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
         const p=part(e.type);
         if(!p)continue;
         const play=(type,value)=>audio.sample('control',e,type,value,running);
-        if(p.motor)play('motor',e.motorRunning?Number(e.motorSpeedRatio)||1:0);
+        if(p.motor)play('motor',e.motorRunning?(Number(e.motorSpeedRatio)||1)*(e.motorConnection==='ESTRELLA' ? .76 : 1):0);
         else if(p.load==='coil')play('coil',!!e.energized);
         else if(p.switchMode==='toggle')play('breaker',!!e.active);
         else if(p.selectorPositions)play('selector',e.switchPosition);

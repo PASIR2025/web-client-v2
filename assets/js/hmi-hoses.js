@@ -4,7 +4,7 @@ window.HmiHoses=(()=>{
   const cyl=e=>['cylinder','cylinder-v'].includes(e.type);
   const valve=e=>e.type==='solenoid';
   const inline={'air-flow':'Regulador unidireccional','air-check':'Antirretorno','air-quick':'Escape rápido','air-and':'Simultaneidad AND','air-or':'Selectora OR'};
-  const ports=e=>inline[e.type]?(['air-and','air-or'].includes(e.type)?['P','X','OUT']:e.type==='air-quick'?['P','OUT','R']:['P','OUT']):cyl(e)?(e.single?['A']:['A','B']):valve(e)?(e.ways==='32'?['P','A','R']:['P','A','B','R','S']):
+  const ports=e=>e.type==='air-muffler'?['P']:inline[e.type]?(['air-and','air-or'].includes(e.type)?['P','X','OUT']:e.type==='air-quick'?['P','OUT','R']:['P','OUT']):cyl(e)?(e.single?['A']:['A','B']):valve(e)?(e.ways==='32'?['P','A','R']:['P','A','B','R','S']):
     ({'air-tank':['OUT'],'air-frl':['P','OUT'],'air-gauge':['P']})[e.type]||[];
   function initial(elements){
     const edges=[];
@@ -52,6 +52,10 @@ window.HmiHoses=(()=>{
       arc(a,b,edge);arc(b,a,edge);
     }
     for(const edge of net.edges)join(edge.a,edge.b,edge);
+    // Record the physical exhaust before the spool connects either cylinder chamber.
+    const quiet=new Set(elements.filter(e=>e.type==='air-muffler').map(e=>root(key(e,'P'))));
+    const outlets=elements.flatMap(e=>ports(e).filter(p=>p==='R'||p==='S').map(p=>key(e,p)));
+    const damped=outlets.filter(k=>quiet.has(root(k)));
     const regulators=[],sources=[];
     for(const e of result.keys()){
       const r=result.get(e);
@@ -92,6 +96,8 @@ window.HmiHoses=(()=>{
     }
     for(const e of regulators)if(bar(key(e,'OUT')))arc(key(e,'P'),key(e,'OUT'));
     // Directional accessories propagate pressure downstream and vent paths upstream.
+    const silent=new Set(damped.map(root));
+    for(const k of damped)exhaust.add(root(k));
     const accessories=elements.filter(e=>inline[e.type]);
     const capacity=new Map(),release=new Map();
     const limit=(map,k)=>map.get(root(k))??1;
@@ -116,8 +122,9 @@ window.HmiHoses=(()=>{
     }
     for(let n=0;n<=accessories.length;n++){
       let changed=false;
-      function vent(k,speed){
+      function vent(k,speed,source){
         if(!speed||exhaust.has(root(k)))return;
+        if(silent.has(root(source)))silent.add(root(k));
         exhaust.add(root(k));release.set(root(k),speed);changed=true;
         if(bar(k))fault.add(root(k));
       }
@@ -126,10 +133,10 @@ window.HmiHoses=(()=>{
         const p=key(e,'P'),q=key(e,'X'),out=key(e,'OUT');
         if(e.type==='air-flow'){
           const f=Math.min(100,Math.max(0,Number(e.opening??50)))/100;
-          if(free(p))vent(out,Math.min(limit(release,p),e.reverseFlow?f:1));
-          if(free(out))vent(p,Math.min(limit(release,out),e.reverseFlow?1:f));
+          if(free(p))vent(out,Math.min(limit(release,p),e.reverseFlow?f:1),p);
+          if(free(out))vent(p,Math.min(limit(release,out),e.reverseFlow?1:f),out);
         }
-        if(e.type==='air-quick'&&!bar(p)&&free(key(e,'R')))vent(out,1.45);
+        if(e.type==='air-quick'&&!bar(p)&&free(key(e,'R')))vent(out,1.45,key(e,'R'));
         if(e.type==='air-and'&&(free(p)||free(q)))vent(out,1);
         if(e.type==='air-or'&&free(p)&&free(q))vent(out,1);
       }
@@ -138,6 +145,10 @@ window.HmiHoses=(()=>{
     const moving=[];
     for(const [e,r] of result){
       if(e.type==='air-tank')continue;
+      if(e.type==='air-muffler'){
+        r.connected=damped.some(k=>root(k)===root(key(e,'P')));
+        r.bar=bar(key(e,'P'));continue;
+      }
       if(inline[e.type])r.bar=bar(key(e,'OUT'));
       else if(e.type==='air-frl')r.bar=bar(key(e,'OUT'));
       else if(!cyl(e))r.bar=bar(key(e,'P'));
@@ -153,6 +164,7 @@ window.HmiHoses=(()=>{
         r.extend=!!(running&&!r.fault&&pa&&(e.single||open(b)));
         r.retract=!!(running&&!r.fault&&!pa&&open(a)&&(e.single||pb));
         const input=r.extend?a:b,vented=r.extend?b:a;
+        r.ventGain=e.single&&r.extend?0:silent.has(root(vented)) ? .15 : 1;
         r.factor=(e.single&&r.retract?1:limit(capacity,input))*limit(release,vented);
         if(r.extend&&e.position<100)moving.push(a);
         if(r.retract&&pb&&e.position>0)moving.push(b);

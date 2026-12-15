@@ -3,6 +3,43 @@ window.MachineAudio=(()=>{
   let ctx,bus,noise,enabled=true;
   try{enabled=localStorage.getItem('machineAudio')!=='off';}catch{}
   const buttons=new Set(),states=new WeakMap(),last=new Map(),voices=new Map();
+  const presets={'Clase':[60,25,80,40,50],'Industrial':[85,55,90,75,80],'Transmisión en vivo':[42,12,58,23,32]};
+  let levels=presets.Clase.slice();
+  try{
+    const stored=JSON.parse(localStorage.getItem('machineMix'));
+    if(Array.isArray(stored)&&stored.length===5&&stored.every(x=>Number.isFinite(x)&&x>=0&&x<=100))levels=stored;
+  }catch{}
+  const channels=[];
+  function mix(){
+    if(!ctx)return;
+    bus.gain.setTargetAtTime(enabled ? .23*levels[0]/60:0,ctx.currentTime,.015);
+    channels.forEach((node,i)=>node.gain.setTargetAtTime(levels[i+1]/100,ctx.currentTime,.02));
+  }
+  function settings(b){
+    const doc=b.ownerDocument;
+    const panel=doc.createElement('dialog');
+    panel.style.cssText='box-sizing:border-box;width:min(355px,94vw);max-height:90dvh;overflow:auto;border:1px solid #4b718a;border-radius:16px;background:#142637;color:#effaff;padding:19px;box-shadow:0 16px 50px #0008;font:15px system-ui';
+    panel.innerHTML='<form method="dialog"><button style="float:right;border:none;border-radius:7px;background:#097567;color:white;padding:8px 15px">Listo</button><strong>Sonido industrial</strong></form><select aria-label="Perfil de sonido" style="width:100%;margin:18px 0 4px;padding:9px;background:#223d55;color:white;border-radius:7px"></select>';
+    const select=panel.querySelector('select');
+    for(const name of [...Object.keys(presets),'Personalizado'])select.add(new Option(name,name));
+    select.lastChild.disabled=true;
+    const fields=['General','Motores y bombas','Dispositivos eléctricos','Neumática','Golpes mecánicos'].map((name,i)=>{
+      const label=doc.createElement('label');
+      label.style.cssText='display:block;margin-top:15px';
+      label.innerHTML=name+'<output style="float:right;color:#75e7d6"></output><input type="range" min="0" max="100" style="display:block;width:100%;accent-color:#20ccad;margin:7px 0">';
+      panel.append(label);
+      const input=label.querySelector('input');
+      input.oninput=()=>{levels[i]=+input.value;refresh();};
+      return {input,out:label.querySelector('output')};
+    });
+    function refresh(){
+      fields.forEach(({input,out},i)=>{input.value=levels[i];out.textContent=levels[i]+' %';});
+      select.value=Object.keys(presets).find(k=>presets[k].every((v,i)=>levels[i]===v))||'Personalizado';
+      mix();try{localStorage.setItem('machineMix',JSON.stringify(levels));}catch{}
+    }
+    select.onchange=()=>{levels=presets[select.value].slice();refresh();};
+    doc.body.append(panel);refresh();panel.onclose=()=>panel.remove();panel.showModal();
+  }
   function unlock(){
     if(!enabled||document.hidden)return;
     try{
@@ -11,6 +48,8 @@ window.MachineAudio=(()=>{
         bus=ctx.createGain();bus.gain.value=.23;
         const limiter=ctx.createDynamicsCompressor();
         bus.connect(limiter).connect(ctx.destination);
+        for(let i=0;i<4;i++){const g=ctx.createGain();g.connect(bus);channels.push(g);}
+        mix();
         noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
         const data=noise.getChannelData(0);
         for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
@@ -22,6 +61,7 @@ window.MachineAudio=(()=>{
     for(const b of buttons){
       b.textContent=enabled?'🔊':'🔇';
       b.title=enabled?'Silenciar máquinas':'Activar sonidos';
+      b.title+=' · Mantén pulsado para ajustar el volumen';
       b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(enabled));
     }
   }
@@ -30,37 +70,60 @@ window.MachineAudio=(()=>{
     buttons.add(b);display();
     const doc=b.ownerDocument;
     for(const event of ['pointerdown','pointerup','keydown'])doc.addEventListener(event,unlock,true);
-    b.onclick=()=>{
+    let timer,held=false;
+    b.addEventListener('pointerdown',e=>{
+      if(e.button!==0)return;
+      held=false;timer=setTimeout(()=>{held=true;settings(b);},540);
+    });
+    for(const name of ['pointerup','pointerleave','pointercancel'])b.addEventListener(name,()=>clearTimeout(timer));
+    b.oncontextmenu=e=>{e.preventDefault();clearTimeout(timer);if(!held)settings(b);};
+    b.style.touchAction='none';b.style.webkitTouchCallout='none';
+    b.onclick=e=>{
+      if(held&&e.detail){held=false;return;}
+      if(e.shiftKey){settings(b);return;}
       enabled=!enabled;unlock();display();
-      if(bus)bus.gain.setTargetAtTime(enabled ? .23 : 0,ctx.currentTime,.015);
+      mix();
       try{localStorage.setItem('machineAudio',enabled?'on':'off');}catch{}
       if(enabled&&bus)burst(1100,.06,.32);
     };
   }
-  function burst(hz,duration,level,delay=0){
+  function burst(hz,duration,level,delay=0,channel=1){
     const t=ctx.currentTime+delay,src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
     src.buffer=noise;filter.type='bandpass';filter.frequency.value=hz;filter.Q.value=1.6;
     gain.gain.setValueAtTime(level,t);gain.gain.exponentialRampToValueAtTime(.001,t+duration);
-    src.connect(filter).connect(gain).connect(bus);src.start(t);src.stop(t+duration);
+    src.connect(filter).connect(gain).connect(channels[channel]);src.start(t);src.stop(t+duration);
   }
   function sustain(key,type,value){
     let voice=voices.get(key);
+    const motor=type==='motor',speed=Math.min(1.3,Math.abs(value)),now=ctx.currentTime;
     if(!voice){
-      const gain=ctx.createGain();gain.gain.value=0;gain.connect(bus);
-      const motor=type==='motor',src=motor?ctx.createOscillator():ctx.createBufferSource();
-      if(motor){src.type='triangle';src.connect(gain);}
-      else{
+      const gain=ctx.createGain();gain.gain.value=0;gain.connect(channels[motor?0:3]);
+      const src=motor?ctx.createOscillator():ctx.createBufferSource();
+      if(motor){
+        // Low fundamental, a little shaft ripple and fan harmonics.
+        const harmonics=new Float32Array([0,1,.34,.12,0,.06,.035]);
+        src.setPeriodicWave(ctx.createPeriodicWave(new Float32Array(harmonics.length),harmonics));
+        src.frequency.value=27;
+        gain.gain.linearRampToValueAtTime(.39,now+.19);
+        gain.gain.exponentialRampToValueAtTime(.17,now+1.5);
+        burst(340,1.25,.5,0,0);
+      }else{
         src.loop=true;src.buffer=noise;
-        const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=1350;src.connect(f).connect(gain);
+        const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=610;f.Q.value=1.3;src.connect(f).connect(gain);
+        gain.gain.setTargetAtTime(.085,now,.045);
       }
+      if(motor)src.connect(gain);
       src.start();voice={src,gain,owners:new Map()};voices.set(key,voice);
     }
-    if(type==='motor')voice.src.frequency.setTargetAtTime(48+65*Math.min(1,Math.abs(value)),ctx.currentTime,.13);
-    voice.gain.gain.setTargetAtTime(type==='motor' ? .22 : .16,ctx.currentTime,.04);
+    if(motor&&voice.speed!==speed){
+      voice.src.frequency.setTargetAtTime(31+69*speed,now,voice.speed===undefined ? .4:.13);
+      if(voice.speed!==undefined&&Math.abs(speed-voice.speed)>.18)burst(370,.32,.45,0,0);
+      voice.speed=speed;
+    }
     return voice;
   }
-  function sample(owner,e,type,value,active){
-    const key=type+':'+(e.tag||e.id),old=states.get(e);
+  function sample(owner,e,type,value,active,vent=1){
+    const key=type+':'+(type==='cylinder'?e.id:e.tag||e.id),old=states.get(e);
     if(!active||!enabled||document.hidden||ctx?.state!=='running'){
       states.delete(e);voices.get(key)?.owners.delete(owner);return;
     }
@@ -73,8 +136,12 @@ window.MachineAudio=(()=>{
     const now=performance.now();
     if(now-(last.get(key)??-Infinity)<45)return;
     last.set(key,now);
-    if(type==='motor')burst(230,.18,.45);
-    else if(type==='cylinder'||type==='valve'){burst(2900,.24,.38);burst(540,.08,.55);}
+    if(type==='motor')return;
+    if(type==='cylinder'){
+      if(value&&vent)burst(2250,.31,.38*vent,0,2);
+      if(old&&(old>0?e.position>=99.9:e.position<=.1))burst(395,.115,.64,0,3);
+    }
+    else if(type==='valve'){burst(1750,.052,.46);burst(620,.07,.32,.012);}
     else if(type==='breaker'||type==='coil'){burst(380,.14,1);burst(1900,.08,.68,.019);}
     else{burst(value?1800:1200,.075,.68);if(type==='selector')burst(640,.09,.6,.028);}
   }
@@ -82,7 +149,13 @@ window.MachineAudio=(()=>{
     for(const [key,v] of voices){
       for(const [owner,t] of v.owners)if(performance.now()-t>450)v.owners.delete(owner);
       if(v.owners.size&&enabled&&!document.hidden)continue;
-      v.gain.gain.setTargetAtTime(0,ctx.currentTime,.025);v.src.stop(ctx.currentTime+.15);voices.delete(key);
+      const now=ctx.currentTime,coast=!!v.src.frequency&&enabled&&!document.hidden;
+      if(coast)v.src.frequency.setTargetAtTime(23,now,.19);
+      const g=v.gain.gain;
+      if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(now);
+      else g.cancelScheduledValues(now);
+      g.setTargetAtTime(0,now,coast ? .15:.025);
+      v.src.stop(now+(coast ? .7:.15));voices.delete(key);
     }
   },60);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)ctx?.suspend().catch(()=>{});else if(enabled&&ctx)unlock();});

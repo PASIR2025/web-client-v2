@@ -3,6 +3,7 @@ window.HmiAir=(()=>{
   const devices={
     'air-tank':{label:'DEPÓSITO DE AIRE',w:240,h:160,bar:8,tag:''},
     'air-frl':{label:'MANTENIMIENTO',w:206,h:180,bar:6,tag:''},
+    'air-muffler':{label:'SILENCIADOR',w:116,h:132,tag:''},
     'air-gauge':{label:'MANÓMETRO',w:142,h:157,tag:''}
   };
   const accessories=window.HmiHoses?.inline||{};
@@ -72,6 +73,15 @@ window.HmiAir=(()=>{
     <g font-size="10" font-weight="bold" fill="#1e394c"><text x="-18" y="16">0</text><text x="11" y="16">10</text><text x="-8" y="25">bar</text></g>
     <path data-needle d="M-2 6L0 -28 2 6Z" fill="#e83826"/><circle r="4" fill="#203447"/>`;
     const shapes={
+      'air-muffler':`<defs>
+        <linearGradient id="${id}br"><stop stop-color="#78451f"/><stop offset=".32" stop-color="#ffdc99"/><stop offset=".64" stop-color="#cb873d"/><stop offset="1" stop-color="#714424"/></linearGradient>
+        <pattern id="${id}pores" width="8" height="7" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.5" fill="#402500"/><circle cx="6" cy="5" r="1" fill="#ffe1ac"/></pattern>
+      </defs><g stroke="#322518" stroke-width="2">
+      <rect x="78" y="1" width="44" height="25" fill="${metal}"/>
+      <path d="M78 6h44M78 12h44M78 18h44"/>
+      <rect x="59" y="24" width="82" height="20" rx="4" fill="url(#${id}br)"/>
+      <rect x="65" y="44" width="70" height="72" rx="13" fill="url(#${id}br)"/>
+      <rect x="65" y="44" width="70" height="72" rx="13" fill="url(#${id}pores)"/></g>`,
       'air-tank':`<path d="M40 85v24h22V85M131 85v24h22V85" fill="${metal}"/>
       <rect x="8" y="22" width="177" height="74" rx="36" fill="url(#${id}blue)" stroke="#071829" stroke-width="3"/>
       <path d="M39 23Q28 61 39 95M154 23Q165 61 154 95" fill="none" stroke="#a3dfff" stroke-width="3"/>
@@ -140,7 +150,7 @@ window.HmiAir=(()=>{
       if(projectOf().mode==='design'||!net)return;
       const id=ev.target.closest('.hmi-object')?.dataset.id;
       const device=items().find(e=>e.id===id);
-      if(!device||accessories[device.type]||!Object.hasOwn(devices,device.type))return;
+      if(!device||device.type==='air-muffler'||accessories[device.type]||!Object.hasOwn(devices,device.type))return;
       ev.preventDefault();ev.stopImmediatePropagation();
       const source=device.type==='air-gauge'?HmiHoses.controller(items(),net,id):device;
       const slider=control.querySelector('input'),output=control.querySelector('output');
@@ -153,7 +163,7 @@ window.HmiAir=(()=>{
     },true);
     const style=document.createElement('style');
     style.textContent=`
-      #hmiHost #hmiPlanBadge::after{content:' · 4.7.5'}
+      #hmiHost #hmiPlanBadge::after{content:' · 4.7.6'}
       #hmiHost #hmiCanvas .air-single .retract-cmd{display:none!important}
       #hmiHost #hmiCanvas .air-single .hmi-cylinder-barrel i:before{
         content:"";position:absolute;right:0;top:20%;height:60%;
@@ -162,7 +172,7 @@ window.HmiAir=(()=>{
     `;
     document.head.append(style);
     const version=field('hmiTools')?.querySelector('strong');
-    if(version)version.textContent=version.textContent.replace('4.7.0','4.7.5');
+    if(version)version.textContent=version.textContent.replace('4.7.0','4.7.6');
     const name=dom.host.querySelector('[data-hmi-add="solenoid"] span');
     if(name)name.textContent='Electroválvula 3/2 · 5/2';
     panel.querySelector('strong').insertAdjacentHTML('afterend',`
@@ -387,7 +397,7 @@ window.HmiAir=(()=>{
     field('airSpring').parentElement.hidden=!valve(e);
     field('airSpring').value=e.spring?'spring':'memory';
     const select=field('airFrom');
-    select.parentElement.hidden=e.type==='air-tank'||!!accessories[e.type];
+    select.parentElement.hidden=e.type==='air-muffler'||e.type==='air-tank'||!!accessories[e.type];
     select.parentElement.firstChild.nodeValue=cylinder(e)?(single(e)?'Válvula 3/2 · A ':'Válvula 5/2 · A y B '):'Alimentación · P ';
     select.replaceChildren(new Option(cylinder(e)?'Mando directo del PLC':'Sin conectar',''));
     items().forEach((src,i)=>{
@@ -453,6 +463,7 @@ window.HmiAir=(()=>{
           if(e.type==='air-quick')port('R',false,50,51);
         }
         if(e.type==='air-frl')port('P',false,0,27);
+        if(e.type==='air-muffler')port('P',false,50,0);
         if(e.type==='air-gauge')port('P',false,50,65);
         if(e.type==='air-frl'||e.type==='air-tank')port('OUT',true,100,e.type==='air-frl'?27:32);
       }
@@ -560,6 +571,11 @@ window.HmiAir=(()=>{
         const read=node.querySelector('[data-air-reading]');
         if(read){
           read.textContent=valve(p.e)?(three(p.e)?'3/2':'5/2')+' · '+r.status:r.bar+' bar';
+          if(p.e.type==='air-muffler'){
+            read.textContent=r.connected?'−85 %':'Conectar a R / S';
+            read.style.color=r.connected?'#79ffbf':'#ffca80';
+            continue;
+          }
           if(canvas.dataset.airView==='debug'&&valve(p.e))read.textContent+=' · A:'+Number(r.a)+' B:'+Number(r.b);
           node.classList.toggle('air-alert',!!r.fault||!r.bar);
           read.style.color=r.fault||!r.bar?'#ffae75':'#7de4ff';
