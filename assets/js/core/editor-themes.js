@@ -2,6 +2,7 @@
 (()=>{
   const root=document.documentElement;
   const palettes={
+    marine:['Azul HMI','#1b2a38','#334758','#476077','#142434','#edf6ff',true],
     original:['Original','#ffffff','#e1e5eb','#bac4d0','#f6f8fa','#172334'],
     logosoft:['LOGO','#eef2f6','#cfd9e4','#b4c2d0','#dce6f0','#213852'],
     plomo:['Plomo Pro','#e3e7eb','#c8cfd6','#aeb8c2','#d4dae0','#21303f'],
@@ -62,6 +63,7 @@
       try{if(parent.SimuThemes&&parent.location.origin===location.origin)return parent.SimuThemes.choose(id);}catch(_){}
     }
     try{localStorage.setItem(key,id);}catch(_){}
+    try{localStorage.setItem('simuplc_hmi_shared_theme','1');}catch{}
     apply(id);
     for(const name of ['controlFrame','ladderFrame']){
       const frame=document.getElementById(name);
@@ -120,12 +122,31 @@
     if(editor==='fbd'){
       window.addEventListener('simuplc-editor-mode-changed',hostStyle);
     }
+    const hmi=document.getElementById('hmiTheme');
+    if(hmi){
+      for(const [id,[label]] of Object.entries(palettes))hmi.add(new Option(id==='original'?'Blanco · Original':label,id));
+      let shared=false;
+      try{shared=localStorage.getItem('simuplc_hmi_shared_theme')==='1';}catch{}
+      function updateHmi(id){
+        const [,sheet,grid,major,panel,ink,dark]=palettes[id];
+        const host=document.getElementById('hmiHost');
+        hmi.value=id;
+        host.dataset.canvasTone=dark?'dark':'light';
+        for(const [name,value] of Object.entries({sheet,grid,major,panel,ink}))host.style.setProperty('--canvas-'+name,value);
+      }
+      updateHmi(shared?current:'marine');
+      window.addEventListener('editor-theme',ev=>{
+        try{shared=shared||localStorage.getItem('simuplc_hmi_shared_theme')==='1';}catch{}
+        if(shared)updateHmi(ev.detail.id);
+      });
+      hmi.onchange=()=>{shared=true;choose(hmi.value);};
+    }
     const btn=editor==='control'&&document.getElementById('sharedThemeBtn');
     if(!btn){apply(current);return;}
     const menu=document.createElement('dialog');
     menu.id='sharedThemes';
     menu.setAttribute('aria-label','Tema de los editores');
-    menu.innerHTML='<header>Tema de los editores<button type="button" aria-label="Cerrar">×</button></header><small>Control · Ladder · FBD</small>';
+    menu.innerHTML='<header>Tema de los editores<button type="button" aria-label="Cerrar">×</button></header><small>Control · Ladder · FBD · HMI</small>';
     menu.querySelector('button').onclick=()=>menu.close();
     for(const [id,[label,sheet]] of Object.entries(palettes)){
       const option=document.createElement('button');

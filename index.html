@@ -3920,9 +3920,10 @@ body.mode-control #editorSelectBtn{display:none!important}
 <div class="hmi-connection-badge offline" id="hmiConnectionBadge"><span></span> Simulación detenida</div>
 </div>
 <div id="hmiTools" hidden>
-<strong>Área de trabajo · HMI 4.7.10</strong>
+<strong>Área de trabajo · HMI 4.7.11</strong>
 <label style="grid-template-columns:auto 1fr;align-items:center;padding:8px 0;cursor:pointer"><input type="checkbox" autocomplete="off" style="width:20px;height:20px;accent-color:#0aa688" id="hmiSound"> Sonido · Control y HMI</label>
 <label>Perfil de sonido<select id="hmiSoundMode"></select></label>
+<label>Tema de todos los editores<select id="hmiTheme"></select></label>
 <form id="hmiSurface">
 <label>Modalidad<select id="hmiSurfaceMode">
 <option value="screen">Pantalla HMI</option><option value="process">Procesos · área extensible</option>
@@ -4151,14 +4152,14 @@ body.mode-control #editorSelectBtn{display:none!important}
 <option value="physical">Sensor físico</option><option value="manual">Valor manual</option>
 </select></label>
 <label id="transmitterRow">Enviar nivel a una entrada analógica (opcional)<input id="vesselTransmitter" placeholder="AI1 · opcional"></label>
+<label id="digitalLevelRow">Nivel inicial (%)<input id="digitalLevel" type="number" min="0" max="100" step="1"></label>
+<label id="allowLevelRow"><input type="checkbox" id="allowLevel"> Ajustar nivel durante la simulación</label>
 <details id="dynamics" class="hmi-section"><summary>Dinámica del proceso</summary>
-<label><input type="checkbox" id="allowLevel"> Ajustar nivel durante la simulación</label>
+<label id="sensorManual"><input type="checkbox" id="holdLevel"> Mantener nivel fijo (sin flujo automático)</label>
 <div class="hmi-property-help">Desliza la barra izquierda para añadir o retirar líquido. Al soltar, se reanuda el proceso y los sensores siguen el nivel.</div>
 <div id="durationFields"></div>
 <div class="hmi-property-help">Tiempos a plena marcha y a 1× por bomba. El selector Proceso cambia el ritmo de la planta, sin alterar los temporizadores del PLC. Tiene prioridad el tiempo del destino, luego el del origen y después el caudal nominal. Dos bombas suman sus caudales.</div>
 </details>
-<label id="sensorManual"><input type="checkbox" id="holdLevel"> Mantener nivel fijo (sin flujo automático)</label>
-<label id="digitalLevelRow">Nivel inicial (%)<input id="digitalLevel" type="number" min="0" max="100" step="1"></label>
 <label>Color del líquido<input id="vessel-liquid" type="color"/></label>
 <label><input type="checkbox" id="vesselPercent"/> Mostrar lectura de nivel</label>
 <div id="vesselSensors">
@@ -18693,15 +18694,15 @@ body.mode-hmi #hmiHost{top:0!important}
 #hmiHost #probeFields :is(select,input,label){min-width:0;width:100%;margin:0}
 #hmiHost #probeStatus{grid-column:1/-1;font-size:12px;line-height:1.35;color:inherit}
 </style>
-<script src="./assets/js/hmi-processes-v435.js"></script>
-<script src="./assets/js/machine-audio.js?v=4710"></script>
-<script src="./assets/js/hmi-hoses.js?v=4710"></script>
-<script src="./assets/js/hmi-air.js?v=4710"></script>
+<script src="./assets/js/hmi-processes-v435.js?v=4711"></script>
+<script src="./assets/js/machine-audio.js?v=4711"></script>
+<script src="./assets/js/hmi-hoses.js?v=4711"></script>
+<script src="./assets/js/hmi-air.js?v=4711"></script>
 <script src="./assets/js/hmi-network-v440.js"></script>
 <link rel="stylesheet" href="./assets/css/hmi-conveyor-v460.css">
 <script src="./assets/js/hmi-liquid-v467.js?v=4613"></script>
 <script src="./assets/js/hmi-gear-v467.js"></script>
-<script src="./assets/js/hmi-motor-v462.js?v=4710"></script>
+<script src="./assets/js/hmi-motor-v462.js?v=4711"></script>
 <style>
 #hmiHost #hmiCanvas .hmi-object[data-type$="motor"]{background:none!important;box-shadow:none!important;border:none!important;overflow:visible!important;padding:0!important}
 #hmiHost :is(#tankVolume,#motorGear,#pumpHydraulics)[hidden]{display:none!important}
@@ -18733,7 +18734,7 @@ body.mode-hmi #hmiHost{top:0!important}
 #hmiHost #pipeTools[hidden],#hmiHost #pipeTools button[hidden]{display:none!important}
 #pipeTools button{border:0;border-radius:7px;background:#dcf6ff;color:#123245;padding:7px;cursor:pointer}
 </style>
-<script src="./assets/js/hmi-editor.js?v=4710"></script>
+<script src="./assets/js/hmi-editor.js?v=4711"></script>
 <script id="simuplc-hmi-v1-script">
 (function(){
   'use strict';
@@ -19437,6 +19438,7 @@ body.mode-hmi #hmiHost{top:0!important}
   function editDynamics(el){
     const section=document.getElementById('dynamics');
     section.hidden=!['manual','process'].includes(el.analogMode);
+    document.getElementById('allowLevelRow').hidden=section.hidden;
     document.getElementById('allowLevel').checked=!!el.allowLevel;
     document.getElementById('durationFields').hidden=el.analogMode!=='process'||(el.type==='tank'&&el.tankMode==='manual');
     for(const {side,menu,custom,info} of durations){
@@ -19473,12 +19475,18 @@ body.mode-hmi #hmiHost{top:0!important}
       durations.push({side,menu,custom,info});
       document.getElementById('durationFields').append(root);
     }
-    section.addEventListener('change',ev=>{
+    document.getElementById('allowLevel').addEventListener('change',ev=>{
       ev.stopPropagation();
       const el=selected();
       if(!el||!HmiProcesses.vertical(el)||hmiProjectLocked())return;
-      if(ev.target.id==='allowLevel')el.allowLevel=ev.target.checked;
-      else{
+      el.allowLevel=ev.target.checked;persist();renderCanvas();editDynamics(el);
+    });
+    section.addEventListener('change',ev=>{
+      if(ev.target.id==='holdLevel')return;
+      ev.stopPropagation();
+      const el=selected();
+      if(!el||!HmiProcesses.vertical(el)||hmiProjectLocked())return;
+      {
         const {side,menu,custom}=durations.find(d=>[d.menu,d.custom].includes(ev.target));
         if(menu.value==='auto')delete el[side+'Seconds'];
         else if(menu.value==='custom'){
@@ -20061,6 +20069,8 @@ body.mode-hmi #hmiHost{top:0!important}
     kind.options[1].disabled=!hmiIsPro();
     const electrical=project.source==='control';
     kind.options[2].disabled=!electrical;
+    kind.options[2].hidden=!electrical;
+    kind.options[0].text=electrical?'Bobina o señal digital':project.source==='ladder'?'Digital · Ladder':'Digital · FBD';
     kind.value=drive?'analog':el.powerLink?'power':'digital';
     starter.parentElement.hidden=!['motor','pump'].includes(el.type)||!!el.powerLink;
     starter.value=starterMode(el);
@@ -20080,7 +20090,9 @@ body.mode-hmi #hmiHost{top:0!important}
       else if(starter.value==='reverse')labels('Giro a la derecha','Giro a la izquierda');
       else labels('Marcha digital');
     }
-    beltField('powerMotor').parentElement.hidden=!el.powerLink;
+    const offerPower=electrical&&['motor','pump'].includes(el.type);
+    beltField('powerMotor').parentElement.hidden=!offerPower;
+    if(offerPower)refreshPowerList(el);
     const sense=beltField('pumpForward');
     sense.parentElement.hidden=el.type!=='pump'||!(electrical||el.powerLink||el.starterKind==='reverse');
     sense.value=el.pumpForward||'forward';
@@ -20097,24 +20109,48 @@ body.mode-hmi #hmiHost{top:0!important}
       dom.propTag.parentElement.hidden=!!el.motorId;
     }
   }
+  function powerDevices(){
+    return (controlHmiApi()?.getState?.()?.equipment||[]).filter(d=>d.kind==='motor');
+  }
+  function changeMotorSource(previous){
+    const motors=project.source==='control'?powerDevices():[];
+    for(const el of project.elements){
+      if(!['motor','pump'].includes(el.type))continue;
+      el.sources ||= {};
+      const {tag,tag2,tag3,invert,powerLink,starterKind}=el;
+      el.sources[previous]={tag,tag2,tag3,invert,powerLink:!!powerLink,starterKind:starterKind||'direct'};
+      const saved=el.sources[project.source];
+      if(saved)Object.assign(el,saved);
+      else if(project.source==='control'){
+        const matching=motors.find(m=>m.tag===tag);
+        Object.assign(el,{powerLink:true,tag:matching?.tag||(motors.length===1?motors[0].tag:''),tag2:'',tag3:'',invert:false});
+      }else if(powerLink)Object.assign(el,{powerLink:false,tag:'Q1',tag2:'',tag3:'',starterKind:'direct',invert:false});
+    }
+  }
   function refreshPowerList(el){
-    if(!el?.powerLink)return;
+    if(!el||!['motor','pump'].includes(el.type)||project.source!=='control')return;
     const menu=beltField('powerMotor');
-    const devices=controlHmiApi()?.getState?.()?.equipment||[];
-    const tags=devices.filter(d=>d.kind==='motor').map(d=>d.tag);
-    const signature=JSON.stringify([tags,el.tag]);
+    const tags=powerDevices().map(d=>d.tag);
+    const signature=JSON.stringify([tags,el.tag,el.powerLink]);
     if(menu.dataset.list===signature)return;
     menu.dataset.list=signature;
-    menu.replaceChildren(new Option('Selecciona motor…',''));
+    menu.replaceChildren(new Option(el.powerLink?'Selecciona motor…':'Elegir motor de Control…',''));
     for(const tag of tags)menu.add(new Option(tag,tag));
-    if(el.tag&&!tags.includes(el.tag))menu.add(new Option(el.tag+' · sin conexión',el.tag));
-    menu.value=el.tag||'';
+    if(el.powerLink&&el.tag&&!tags.includes(el.tag))menu.add(new Option(el.tag+' · sin conexión',el.tag));
+    menu.value=el.powerLink||tags.includes(el.tag)?el.tag||'':'';
   }
   function changeDrive(ev){
     const el=selected();
     if(!el||hmiProjectLocked())return;
     const {id,value}=ev.target;
-    if(id==='powerMotor')el.tag=value;
+    if(id==='powerMotor'){
+      if(!el.powerLink&&!value)return;
+      if(!el.powerLink){
+        el.driveSignals ||= {};
+        el.driveSignals[starterMode(el)]={tag:el.tag,tag2:el.tag2,tag3:el.tag3,invert:el.invert};
+      }
+      Object.assign(el,{powerLink:true,tag:value,tag2:'',tag3:'',invert:false});
+    }
     else if(id==='pumpForward')el.pumpForward=value;
     else if(id==='beltMotor'){
       el.motorId=value;
@@ -20248,6 +20284,7 @@ body.mode-hmi #hmiHost{top:0!important}
       el.lowSensorContactType=dom.propLowContactType.value;
       el.highSensorContactType=dom.propHighContactType.value;
       HmiProcesses.save(el);
+      if(el.type==='analog-tank'&&ev?.target?.id==='digitalLevel')el.analogValue=el.analogMin+(el.analogMax-el.analogMin)*clamp(Number(ev.target.value),0,100)/100;
       if(ev?.target?.closest('#flowPorts'))HmiNetwork.save(el,project.elements);
       el.level=analogPercent(el.analogValue,el.analogMin,el.analogMax);
     }
@@ -20297,8 +20334,12 @@ body.mode-hmi #hmiHost{top:0!important}
     if(type==='motor')plcDef.starterKind='direct';
     if(type==='pump')Object.assign(plcDef,{driveSignals:{},starterKind:'direct'});
     if(['pushbutton','selector','estop','pilot','pump','motor','valve'].includes(type))applySizePreset(Object.assign(plcDef,{type}),'md');
-    if(verticalTank)Object.assign(plcDef,{vessel:'vertical',label:'TANQUE VERTICAL',tag:'',tag2:'',tag3:'',tag4:'',analogMode:'process',analogValue:50,level:50,w:260,h:360});
+    if(verticalTank)Object.assign(plcDef,{allowLevel:true,vessel:'vertical',label:'TANQUE VERTICAL',tag:'',tag2:'',tag3:'',tag4:'',analogMode:'process',analogValue:50,level:50,w:260,h:360});
     try{if(window.SimuPLCPLCProfile&&window.SimuPLCPLCProfile.transformObject)window.SimuPLCPLCProfile.transformObject(plcDef,window.SimuPLCPLCProfile.getId());}catch(_){}const el=normalizeElement(Object.assign({id:uid(),type:type,x:450,y:260},plcDef));
+    if(project.source==='control'&&['motor','pump'].includes(type)){
+      const motors=powerDevices();
+      el.powerLink=true;el.tag=motors.length===1?motors[0].tag:'';
+    }
     if(hmiProjectLocked()){hmiShowUpgrade(hmiValidateFreeProject(project).message);return;}
     const planCheck=hmiCheckCandidate(el,project.elements,null);if(!planCheck.ok){hmiShowUpgrade(planCheck.message);return;}
     cancelPlacement();
@@ -20546,6 +20587,45 @@ body.mode-hmi #hmiHost{top:0!important}
     }
     if(project.mode!=='design')return;selectedId=el.id;refreshHmiSelectionInPlace(el,node);renderProperties();drag={kind:'move',id:el.id,pointerId:ev.pointerId,dx:p.x-el.x,dy:p.y-el.y};captureHmiPointer(ev.pointerId);
   }
+  // Scroll only during an active drag. Growing a process sheet preserves zoom.
+  let edgeFrame=0;
+  function followDrag(move,ev){
+    move.clientX=ev.clientX;move.clientY=ev.clientY;
+    if(edgeFrame)return;
+    const view=dom.viewport;
+    let last=performance.now();
+    function step(now){
+      edgeFrame=0;
+      if(drag!==move||project.mode!=='design'||!view.isConnected)return;
+      const r=view.getBoundingClientRect();
+      const velocity=(p,a,b)=>p<a+38?-Math.min(1,(a+38-p)/38):p>b-38?Math.min(1,(p-b+38)/38):0;
+      const speed=Math.max(8,Math.min(32,now-last))*.48;last=now;
+      const dx=velocity(move.clientX,Math.max(0,r.left),Math.min(innerWidth,r.right))*speed,dy=velocity(move.clientY,Math.max(0,r.top),Math.min(innerHeight,r.bottom))*speed;
+      if(!dx&&!dy)return;
+      const x=view.scrollLeft,y=view.scrollTop;
+      if(processArea()){
+        const right=dx>0&&x+view.clientWidth>=view.scrollWidth-2&&CANVAS_W<MAX_PROCESS;
+        const down=dy>0&&y+view.clientHeight>=view.scrollHeight-2&&CANVAS_H<MAX_PROCESS;
+        if(right||down)growArea(right?800:0,down?600:0);
+      }
+      view.scrollBy(dx,dy);
+      if(view.scrollLeft===x&&view.scrollTop===y)return;
+      const el=project.elements.find(e=>e.id===move.id);
+      if(!el)return;
+      moveObject(el,pointerToCanvas(move));
+      edgeFrame=requestAnimationFrame(step);
+    }
+    edgeFrame=requestAnimationFrame(step);
+  }
+  function moveObject(el,p){
+    positionObject(el,p.x-drag.dx,p.y-drag.dy);
+    const node=dom.canvas.querySelector('[data-id="'+el.id+'"]');
+    if(node){node.style.left=el.x+'px';node.style.top=el.y+'px';}
+    dom.propX.value=el.x;dom.propY.value=el.y;
+    if(el.type==='conveyor'){syncTransport();updateRuntimeUi();}
+    if(['tank','analog-tank','pump','analog-pump','valve','analog-valve'].includes(el.type))HmiNetwork.position();
+    HmiAir.position(el);
+  }
   function onCanvasPointerMove(ev){
     if(!drag||drag.pointerId!==ev.pointerId)return;ev.preventDefault();const el=project.elements.find(e=>e.id===drag.id);if(!el)return;
     if(drag.kind==='tank-level'){updateTankLevelFromPointer(el,drag.control,ev.clientY,false);return;}
@@ -20567,7 +20647,7 @@ body.mode-hmi #hmiHost{top:0!important}
     if(drag.kind==='momentary-hold'){return;}
     if(drag.kind==='operate-pending'){const dist=Math.hypot(ev.clientX-drag.startClientX,ev.clientY-drag.startClientY);if(dist>7&&!el.pinned){drag.kind='operate-move';drag.moved=true;const n=dom.canvas.querySelector('[data-id="'+el.id+'"]');if(n)n.classList.add('operation-dragging');}else return;}
     if(drag.kind==='operate-move'){el.x=Math.round(clamp(p.x-drag.dx,0,CANVAS_W-el.w)/5)*5;el.y=Math.round(clamp(p.y-drag.dy,24,CANVAS_H-el.h)/5)*5;const node=dom.canvas.querySelector('[data-id="'+el.id+'"]');if(node){node.style.left=el.x+'px';node.style.top=el.y+'px';}if(el.type==='conveyor'){syncTransport();updateRuntimeUi();}HmiNetwork.position();HmiAir.position();return;}
-    if(drag.kind==='move'){positionObject(el,p.x-drag.dx,p.y-drag.dy);const node=dom.canvas.querySelector('[data-id="'+el.id+'"]');if(node){node.style.left=el.x+'px';node.style.top=el.y+'px';}dom.propX.value=el.x;dom.propY.value=el.y;if(el.type==='conveyor'){syncTransport();updateRuntimeUi();}HmiNetwork.position();HmiAir.position();return;}
+    if(drag.kind==='move'){moveObject(el,p);followDrag(drag,ev);return;}
     if(drag.kind==='resize'){
       let anchorX,anchorY,rawW,rawH,newX=drag.x,newY=drag.y;const c=drag.corner;
       // Resize relative to the pressed handle, including the visual frame inset.
@@ -20584,6 +20664,7 @@ body.mode-hmi #hmiHost{top:0!important}
     }
   }
   function onCanvasPointerEnd(ev){
+    if(edgeFrame&&drag?.pointerId===ev.pointerId){cancelAnimationFrame(edgeFrame);edgeFrame=0;}
     if(!drag||drag.pointerId!==ev.pointerId)return;const d=drag,el=project.elements.find(e=>e.id===d.id);drag=null;
     if(d.kind==='operate-pending'&&el){
       if(el.type==='selector')MachineAudio.click('selector');
@@ -20919,7 +21000,7 @@ body.mode-hmi #hmiHost{top:0!important}
     HmiNetwork.bind(dom,()=>project.mode==='design'&&!hmiProjectLocked(),()=>{persist();renderCanvas();renderProperties();});
     dom.designBtn.addEventListener('click',function(){stopAllSimulations();project.mode='design';retractCylindersForDesign();resetBoxesForDesign();selectedId=null;renderCanvas();renderMode();persist();});
     dom.operateBtn.addEventListener('click',function(){if(project.mode==='operate'){stopAllSimulations();project.mode='design';retractCylindersForDesign();resetBoxesForDesign();selectedId=null;renderCanvas();renderMode();persist();return;}if(hmiProjectLocked()){hmiShowUpgrade(hmiValidateFreeProject(project).message);return;}designView={owner:project,x:dom.viewport.scrollLeft,y:dom.viewport.scrollTop};project.mode='operate';selectedId=null;renderCanvas();renderMode();startAllSimulations();});
-    dom.source.addEventListener('change',function(){stopAllSimulations();project.source=this.value==='control'?'control':(this.value==='ladder'?'ladder':'fbd');try{localStorage.setItem('simuplc_hmi_last_program_v2',project.source);}catch(_){}persist();renderProperties();requestRuntime(true);});
+    dom.source.addEventListener('change',function(){stopAllSimulations();const previous=project.source;project.source=this.value==='control'?'control':(this.value==='ladder'?'ladder':'fbd');if(previous!==project.source){changeMotorSource(previous);renderCanvas();}try{localStorage.setItem('simuplc_hmi_last_program_v2',project.source);}catch(_){}persist();renderProperties();requestRuntime(true);});
     dom.apply.addEventListener('click',function(){stopAllSimulations();applyTemplate(dom.template.value);});if(dom.stop)dom.stop.addEventListener('click',pauseSimulation);
     if(dom.toggleUiBtn)dom.toggleUiBtn.addEventListener('click',toggleUiCollapsed);if(dom.floatToggleUiBtn)dom.floatToggleUiBtn.addEventListener('click',toggleUiCollapsed);
     dom.navLadder.addEventListener('click',function(){document.getElementById('modeLadderBtn').click();});dom.navFbd.addEventListener('click',function(){document.getElementById('modeFBDBtn').click();});if(dom.navControl)dom.navControl.addEventListener('click',function(){document.getElementById('modeControlBtn').click();});dom.navHmi.addEventListener('click',function(){});
@@ -23657,8 +23738,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script src="./assets/js/fbd/fbd-groups.js"></script>
 <link rel="stylesheet" href="./assets/css/edit-tools.css">
 <script src="./assets/js/shared/edit-history.js"></script>
-<link rel="stylesheet" href="./assets/css/hmi-design.css?v=4710">
+<link rel="stylesheet" href="./assets/css/hmi-design.css?v=4711">
 <script src="./assets/js/hmi-design.js?v=412b"></script>
-<style>#hmiPlanBadge::after{content:' · 4.7.10'}</style>
+<style>#hmiPlanBadge::after{content:' · 4.7.11'}</style>
 </body>
 </html>

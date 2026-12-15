@@ -1,5 +1,5 @@
-// WebClient PC · HMI 4.7.10
-const CACHE_NAME = 'simuplc-web-hmi-4.7.10';
+// WebClient PC · HMI 4.7.11
+const CACHE_NAME = 'simuplc-web-hmi-4.7.11';
 const CONTROL_SHELL = [
   "./docs/audio/motor-suave.mp3",
   "./docs/audio/motor-industrial.mp3",
@@ -51,23 +51,23 @@ const CONTROL_SHELL = [
   "./assets/js/control/control-host.js?v=25",
   "./assets/js/codegen/variable-manager.js",
   "./assets/js/core/plc-profile-ui.js?v=16",
-  "./assets/js/hmi-processes-v435.js",
+  "./assets/js/hmi-processes-v435.js?v=4711",
   "./assets/js/hmi-network-v440.js",
-  "./assets/js/hmi-air.js?v=4710",
-  "./assets/js/machine-audio.js?v=4710",
-  "./assets/js/hmi-hoses.js?v=4710",
+  "./assets/js/hmi-air.js?v=4711",
+  "./assets/js/machine-audio.js?v=4711",
+  "./assets/js/hmi-hoses.js?v=4711",
   "./assets/css/hmi-conveyor-v460.css",
   "./assets/js/hmi-liquid-v467.js?v=4613",
   "./assets/js/hmi-gear-v467.js",
-  "./assets/js/hmi-motor-v462.js?v=4710",
+  "./assets/js/hmi-motor-v462.js?v=4711",
   "./assets/js/hmi-pump-v450.js",
   "./assets/js/hmi-valve-v440.js",
   "./assets/js/webusb-serial-v21.js?v=12",
   "./assets/js/hmi-global-control-v23.js?v=25",
   "./assets/js/core/unified-project-manager-v19.js?v=25.1",
   "./assets/js/core/pdf-composer-v25.js?v=25.4",
-  "./assets/css/hmi-design.css?v=4710",
-  "./assets/js/hmi-editor.js?v=4710",
+  "./assets/css/hmi-design.css?v=4711",
+  "./assets/js/hmi-editor.js?v=4711",
   "./assets/js/hmi-design.js?v=412b",
   "./assets/js/ladder/ladder-wiring-service.js",
   "./assets/js/ladder/ladder-documentation-service.js",

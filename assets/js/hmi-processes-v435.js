@@ -54,8 +54,8 @@ window.HmiProcesses = (() => {
     if (!active) return;
     const digital=el.type==='tank';
     document.getElementById('vesselKind').value=el.type;
-    document.getElementById('digitalLevelRow').hidden=!digital;
-    document.getElementById('digitalLevel').value=el.level;
+    document.getElementById('digitalLevelRow').hidden=!digital&&!['manual','process'].includes(el.analogMode);
+    document.getElementById('digitalLevel').value=digital?el.level:Math.round(100*(el.analogValue-el.analogMin)/(el.analogMax-el.analogMin));
     dom.propTag2Wrap.hidden=true;
     if(digital){
       dom.propTag3Wrap.firstChild.nodeValue='Llenado digital ';

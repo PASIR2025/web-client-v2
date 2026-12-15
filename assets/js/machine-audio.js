@@ -104,9 +104,25 @@ window.MachineAudio=(()=>{
       else if(!voices.size&&requests.size)reconcile();
     }catch{}
   }
+  // Native gain envelopes avoid a JavaScript timer for every running motor.
+  function balance(focus){
+    const active=[...voices.values()].filter(v=>v.gain&&!v.preview);
+    if(!active.length)return;
+    const now=context.currentTime,target=.45/Math.sqrt(active.length);
+    for(const v of active){
+      const g=v.gain.gain;
+      g.cancelAndHoldAtTime?.(now);
+      if(!g.cancelAndHoldAtTime)g.cancelScheduledValues?.(now);
+      if(focus&&active.length>1){
+        const level=v===focus ? .52 : target*.52;
+        g.setTargetAtTime(level,now,.055);
+        g.setTargetAtTime(target,now+.88,.26);
+      }else g.setTargetAtTime(target,now,.12);
+    }
+  }
   function stop(id,coast=false){
     const v=voices.get(id);if(!v)return;
-    voices.delete(id);rest();
+    voices.delete(id);rest();if(!v.preview)balance();
     if(!v.src)return;
     const now=context.currentTime;
     v.gain.gain.setTargetAtTime(0,now,.03);v.src.stop(now+.15);
@@ -140,7 +156,7 @@ window.MachineAudio=(()=>{
       if(!preview){reconcile();return;}
     }
     if(context.state!=='running')return;
-    const v={...spec};voices.set(id,v);
+    const v={...spec,preview};voices.set(id,v);
     try{
       const buffer=await load(v.tone);
       if(voices.get(id)!==v)return;
@@ -149,13 +165,13 @@ window.MachineAudio=(()=>{
       src.loopStart=2.4;src.loopEnd=3.4;src.playbackRate.value=v.rate;
       gain.gain.value=.45;src.connect(gain).connect(bus);
       src.onended=()=>{if(voices.get(id)===v){voices.delete(id);rest();}};
-      src.start();
+      src.start();if(!preview)balance(v);
     }catch{if(voices.get(id)===v)voices.delete(id);}
   }
   function reconcile(){
     if(!enabled||!volume||document.hidden){stopAll();return;}
     const next=new Map();
-    for(const r of requests.values()){
+    for(const r of Array.from(requests.values()).reverse()){
       if(!flags[r.category]||next.has(r.key)||next.size>=3)continue;
       next.set(r.key,{tone:tone==='auto'?(r.vfd?'variador':'suave'):tone,rate:r.rate});
     }
@@ -164,6 +180,7 @@ window.MachineAudio=(()=>{
       const v=voices.get(id);
       if(v?.tone!==spec.tone){stop(id);start(id,spec);}
       else if(v.rate!==spec.rate){
+        if(v.gain&&spec.rate-v.rate>.18)balance(v);
         v.rate=spec.rate;v.src?.playbackRate.setTargetAtTime(v.rate,context.currentTime,.12);
       }
     }

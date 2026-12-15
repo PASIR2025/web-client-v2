@@ -146,10 +146,21 @@ window.HmiAir=(()=>{
     control.querySelector('button').onclick=()=>control.hidden=true;
     dom.host.addEventListener('pointerdown',ev=>{
       if(control.contains(ev.target))return;
-      control.hidden=true;
+      control.hidden=true;infoTarget=null;
       if(projectOf().mode==='design'||!net)return;
+      const hose=ev.target.closest('[data-air-info]');
       const id=ev.target.closest('.hmi-object')?.dataset.id;
       const device=items().find(e=>e.id===id);
+      if(hose||valve(device||{})||accessories[device?.type]){
+        ev.preventDefault();ev.stopImmediatePropagation();
+        const reading=hose||ev.target.closest('.hmi-object');
+        control.hidden=false;
+        control.querySelector('input').hidden=true;
+        control.querySelector('span').textContent=hose?'Manguera':device.label;
+        control.querySelector('output').textContent=reading.dataset.pressure||'0 bar';
+        infoTarget=reading;infoPanel=control;
+        return;
+      }
       if(!device||device.type==='air-muffler'||accessories[device.type]||!Object.hasOwn(devices,device.type))return;
       ev.preventDefault();ev.stopImmediatePropagation();
       const source=device.type==='air-gauge'?HmiHoses.controller(items(),net,id):device;
@@ -163,7 +174,7 @@ window.HmiAir=(()=>{
     },true);
     const style=document.createElement('style');
     style.textContent=`
-      #hmiHost #hmiPlanBadge::after{content:' · 4.7.10'}
+      #hmiHost #hmiPlanBadge::after{content:' · 4.7.11'}
       #hmiHost #hmiCanvas .air-single .retract-cmd{display:none!important}
       #hmiHost #hmiCanvas .air-single .hmi-cylinder-barrel i:before{
         content:"";position:absolute;right:0;top:20%;height:60%;
@@ -172,7 +183,7 @@ window.HmiAir=(()=>{
     `;
     document.head.append(style);
     const version=field('hmiTools')?.querySelector('strong');
-    if(version)version.textContent=version.textContent.replace('4.7.0','4.7.10');
+    if(version)version.textContent=version.textContent.replace('4.7.0','4.7.11');
     const name=dom.host.querySelector('[data-hmi-add="solenoid"] span');
     if(name)name.textContent='Electroválvula 3/2 · 5/2';
     panel.querySelector('strong').insertAdjacentHTML('afterend',`
@@ -428,7 +439,7 @@ window.HmiAir=(()=>{
   function draw(){
     canvas.dataset.airView=projectOf().airView||'teach';
     canvas.closest('#hmiHost').querySelector('.air-adjust').hidden=true;
-    clear();pins=[];lines=[];
+    infoTarget=null;clear();pins=[];lines=[];
     const elements=items().filter(kind);
     if(!elements.length){net=null;return;}
     svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -438,7 +449,7 @@ window.HmiAir=(()=>{
       const n=nodes.get(e.id);if(!n)continue;
       function port(name,out,x,y,parent=n){
         const node=document.createElement('button');
-        node.type='button';node.dataset.airPort=name;node.textContent=name==='OUT'?'→':name;
+        node.type='button';node.dataset.airPort=name;node.dataset.mark=name==='OUT'?'→':name;node.setAttribute('aria-label',name);
         node.title=({A:'2 · A',B:'4 · B',P:'1 · Alimentación',R:'3 · Escape',S:'5 · Escape'})[name]||(name==='OUT'?'Salida de aire':name==='P'?'Alimentación de aire':'Cámara '+name);
         node.style.left=x+'%';node.style.top=y+'%';
         node.disabled=!editable();
@@ -473,6 +484,7 @@ window.HmiAir=(()=>{
       const group=shape('g');
       const paths=[shape('path',group),shape('path',group),shape('path',group)];
       if(editable())paths[2].dataset.hose=lines.length;
+      else paths[2].dataset.airInfo=lines.length;
       lines.push({edge,group,paths});
     }
     for(const t of net.tees){
@@ -483,12 +495,14 @@ window.HmiAir=(()=>{
     }
     position();
   }
-  function position(){
-    if(!lines.length)return;
+  function position(moved){
+    if(!lines.length||(moved&&!kind(moved)))return;
+    const bounds=canvas.getBoundingClientRect(),zoom=bounds.width/canvas.offsetWidth;
+    if(!zoom)return;
     const coords=new Map();
     for(const p of pins){
       const r=p.node.getBoundingClientRect();
-      coords.set(p.id,local({clientX:r.x+r.width/2,clientY:r.y+r.height/2}));
+      coords.set(p.id,[(r.x+r.width/2-bounds.left)/zoom-canvas.clientLeft,(r.y+r.height/2-bounds.top)/zoom-canvas.clientTop]);
     }
     svg.querySelectorAll('[data-tee]').forEach((n,i)=>{
       const t=net.tees[i];coords.set(t.id,[t.x,t.y]);
@@ -554,10 +568,13 @@ window.HmiAir=(()=>{
       </g>`).join('');
     }
   }
+  let infoTarget,infoPanel;
   function paint(result,running){
     for(const {edge,paths} of lines){
       const r=result.hoses?.get(edge);
       if(!r)continue;
+      const pressure=r.fault?'Conflicto':r.pressure+' bar'+(r.vent?' · Escape':'');
+      if(paths[2].dataset.pressure!==pressure)paths[2].dataset.pressure=pressure;
       paths[1].style.stroke=r.fault?'#ff5656':r.pressure?'#36d7ff':r.vent?'#df995b':'#839aac';
       paths[1].classList.toggle('pressurized',!!(running&&r.flow));
       paths[1].style.animationDirection=r.flow<0?'reverse':'normal';
@@ -568,11 +585,15 @@ window.HmiAir=(()=>{
       seen.add(p.e);
       if(!cylinder(p.e)){
         const node=p.node.closest('.hmi-object');
+        const pressure=r.status||r.bar+' bar';
+        if(node.dataset.pressure!==pressure)node.dataset.pressure=pressure;
         const signature=[r.bar,r.status,r.connected,r.a,r.b,r.forward,r.fault,canvas.dataset.airView].join('|');
         if(p.lastPaint===signature)continue;
         p.lastPaint=signature;
         const read=node.querySelector('[data-air-reading]');
         if(read){
+          const debug=canvas.dataset.airView==='debug';
+          read.hidden=!debug&&!r.fault&&!['air-tank','air-gauge'].includes(p.e.type);
           read.textContent=valve(p.e)?(three(p.e)?'3/2':'5/2')+' · '+r.status:r.bar+' bar';
           if(p.e.type==='air-muffler'){
             read.textContent=r.connected?'CONECTADO':'Conectar a R / S';
@@ -587,6 +608,10 @@ window.HmiAir=(()=>{
           node.querySelectorAll('[data-route]').forEach(path=>path.style.stroke=r.fault?'#ff7979':r.bar&&(path.dataset.route==='A')===r.forward?'#55e6ff':'#637382');
         }
       }
+    }
+    if(infoTarget&&!infoPanel.hidden){
+      const output=infoPanel.querySelector('output');
+      if(output.textContent!==infoTarget.dataset.pressure)output.textContent=infoTarget.dataset.pressure;
     }
   }
   return {devices,solve,markup,bind,draw,edit,position,paint};

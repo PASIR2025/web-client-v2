@@ -422,3 +422,40 @@
 #hmiHost #hmiCanvas .magnet-grip:after{content:"";position:absolute;inset:4px 6px;border-radius:3px;background:#263b48}
 #hmiHost #hmiCanvas .on .magnet-grip:after{background:#3aff89}
 #hmiHost #hmiCanvas .hmi-cylinder-barrel i:after{transition:left 48ms linear}
+/* Canvas themes leave the editing panels and device colors intact. */
+#hmiHost[data-canvas-tone] #hmiCanvas{
+ background:var(--canvas-sheet) radial-gradient(var(--canvas-grid) 1px,transparent 1.4px) 0 0/20px 20px!important;
+ border-color:var(--canvas-major)!important}
+#hmiHost[data-canvas-tone] #hmiViewport{background:var(--canvas-panel)!important}
+#hmiHost[data-canvas-tone=light] #hmiCanvas .hmi-object-label{background:#142538!important;border-radius:5px;padding:2px 5px}
+#hmiHost #hmiCanvas [data-probe] rect{fill:#061626!important;stroke:#caebff!important}
+#hmiHost #hmiCanvas [data-probe] text{fill:#fff!important;stroke:none!important}
+#hmiHost #hmiProperties :is(#vesselPanel,#hmiTankOptions) :is(input:not([type=range],[type=color],[type=checkbox]),select,option,button){
+ color:#f4fbff!important;-webkit-text-fill-color:#f4fbff!important;background:#102339!important;border:1px solid #53728e!important;color-scheme:dark}
+#hmiHost #hmiProperties :is(#vesselPanel,#hmiTankOptions) :is(label,summary,small){color:#e2f1ff!important}
+#hmiHost #hmiProperties :is(#vesselPanel,#hmiTankOptions) input::placeholder{color:#b8cbdc!important;-webkit-text-fill-color:#b8cbdc!important}
+#hmiHost #hmiProperties #digitalLevelRow{background:#20394e;padding:9px;border-radius:8px}
+#hmiHost #hmiProperties #allowLevelRow:not([hidden]){display:flex!important;align-items:center;gap:8px;padding:8px 0}
+#hmiHost #hmiCanvas .air-lines g path[data-air-info]{pointer-events:stroke;cursor:help}
+#hmiHost #hmiCanvas [data-air-reading][hidden]{display:none!important}
+#hmiHost #hmiCanvas .hmi-object button[data-air-port]:not(.first):not(.match){
+ background:transparent!important;border-color:transparent!important;box-shadow:none!important;overflow:visible!important}
+#hmiHost #hmiCanvas button[data-air-port]::before{
+ content:"";position:absolute;width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 0 1px #142c3c}
+#hmiHost #hmiCanvas button[data-air-port]:disabled::before{display:none}
+#hmiHost #hmiCanvas button[data-air-port]::after{
+ content:attr(data-mark);position:absolute;top:50%;left:calc(50% + 8px);transform:translateY(-50%);
+ font:700 12px monospace;color:#dcf5ff;text-shadow:0 1px 2px #071626,1px 0 2px #071626,-1px 0 2px #071626;
+ pointer-events:none}
+#hmiHost #hmiCanvas button[data-air-port=B]::after,#hmiHost #hmiCanvas button[data-air-port=R]::after{left:auto;right:calc(50% + 8px)}
+#hmiHost #hmiCanvas button[data-air-port=OUT]::after{left:50%;top:-3px}
+#hmiHost #hmiCanvas button[data-air-port]:is(.match,.first)::after{left:calc(50% + 16px)}
+#hmiHost #hmiCanvas .air-device button[data-air-port]:disabled{overflow:visible!important}
+#hmiHost #hmiCanvas .air-device button[data-air-port=R]::after,#hmiHost #hmiCanvas .air-device button[data-air-port=S]::after{color:#ffbd84}
+#hmiHost #hmiProperties #hmiTankOptions{background:#162738!important;color:#edf6ff!important;border:1px solid #406580!important;padding:0 9px;border-radius:8px}
+#hmiHost #hmiProperties #hmiTankOptions summary{color:#97ffdd!important;background:transparent!important}
+#hmiHost #hmiProperties #hmiTankOptions .hmi-property-row{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:6px}
+#hmiHost #hmiProperties #hmiTankOptions:not([open]) .hmi-property-row{display:none!important}
+#hmiHost #hmiProperties #hmiTankOptions .hmi-property-row label:has(>.edit-number[hidden]){display:none!important}
+#hmiHost #hmiProperties #hmiTankOptions .hmi-property-row label[hidden]{display:none!important}
+#hmiHost #hmiProperties #hmiTankOptions .hmi-property-row :is(.edit-range,select){max-width:100%;width:100%}
