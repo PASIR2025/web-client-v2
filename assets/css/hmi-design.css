@@ -375,3 +375,34 @@
 #hmiHost #hmiCanvas .air-caption .hmi-object-label{background:#142538!important;border-radius:5px;padding:0 5px}
 #hmiHost #hmiCanvas .hmi-cylinder .hmi-object-label{background:#142538!important;padding:2px 5px;border-radius:6px}
 @media(prefers-reduced-motion:reduce){.air-lines path.pressurized{animation:none}}
+
+/* Compact edit rail, detached from the object bounds. */
+#hmiHost .edit-actions:not([hidden]){flex-direction:column;max-height:calc(100dvh - 92px);overflow:auto;gap:2px;padding:3px}
+#hmiHost .edit-actions button{font:700 20px system-ui!important;width:40px!important;height:40px!important;flex:none;padding:0!important}
+#hmiHost .edit-actions button[aria-pressed=true]{background:#086353!important}
+#hmiHost .edit-actions button:disabled{opacity:.45}
+#hmiHost #hmiCanvas .hmi-selection-frame{pointer-events:none!important;border:1.5px solid #67e5d0!important;box-shadow:none!important}
+#hmiHost #hmiCanvas:not(.is-sizing) .hmi-resize-handle{display:none!important}
+#hmiHost #hmiCanvas.is-sizing .hmi-resize-handle{pointer-events:auto!important}
+#hmiHost #hmiCanvas .hmi-object-label{pointer-events:none!important}
+#hmiHost #hmiCanvas .hmi-object:is(.hmi-cylinder,.air-device,.hmi-motor,.hmi-pump,.hmi-valve,.hmi-pushbutton,.hmi-pilot,.hmi-analog-tank){pointer-events:none!important}
+#hmiHost #hmiCanvas .hmi-object :is(.hmi-cylinder-barrel,.hmi-cylinder-rod,.hmi-cylinder-rod-end,.hmi-cylinder-front-cap,.hmi-cylinder-rear-cap,.hmi-variable-chip,.stop-ring,.hmi-pushbutton-face,.hmi-pilot-lamp,.hmi-sensor-head,[data-tank-control],input){pointer-events:auto!important}
+#hmiHost #hmiCanvas .hmi-object svg:not(.air-lines){pointer-events:none!important}
+#hmiHost #hmiCanvas .hmi-object svg :is(path,circle,ellipse,rect,polygon,line,text,use){pointer-events:visiblePainted!important}
+#hmiHost #hmiCanvas .hmi-object :is(.hmi-object-label,.hmi-cylinder-state,.hmi-object-tags){pointer-events:none!important}
+#hmiHost #hmiCanvas .air-lines g path:nth-child(3){stroke:transparent;stroke-width:19;pointer-events:none}
+#hmiHost #hmiCanvas .air-lines g path[data-hose]{pointer-events:stroke;cursor:crosshair;touch-action:none}
+#hmiHost #hmiCanvas .air-lines g.hose-selected path:nth-child(2){stroke:#52ffc5!important}
+#hmiHost #hmiCanvas .air-lines :is([data-grip],[data-tee]){pointer-events:all;cursor:move;stroke:#091d29;stroke-width:3;fill:#e7f6ff;touch-action:none}
+#hmiHost #hmiCanvas .air-lines [data-grip]{fill:#55ffcb}
+#hmiHost #hmiCanvas .air-lines .hose-number{fill:white;stroke:#172a38;stroke-width:4;paint-order:stroke;font:bold 19px system-ui}
+#hmiHost .hose-tools:not([hidden]){position:fixed;z-index:9999998;bottom:12px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:4px;justify-content:center;background:#112333;padding:6px;border:1px solid #52958b;border-radius:14px;width:max-content;max-width:94vw}
+#hmiHost .hose-tools button{min-height:36px;background:#243e52;color:white;border:0;border-radius:8px;font:600 13px system-ui;padding:7px;cursor:pointer}
+#hmiHost .hose-tools button:nth-last-child(2){color:#ffb7b1}
+#hmiHost .hose-tools button:last-child{background:#097964}
+#hmiHost:has(.hose-tools:not([hidden]),.wiring-air) .edit-actions{display:none!important}
+#hmiHost #hmiCanvas button[data-air-port=R],#hmiHost #hmiCanvas button[data-air-port=S]{color:#ffc087!important;border-color:#ed9c57!important}
+#hmiHost #hmiCanvas .hmi-cylinder:not(.air-fault) .hmi-cylinder-state{display:none!important}
+#hmiHost #hmiCanvas .hmi-cylinder.air-linked:not(.vertical) .hmi-cylinder-assembly{position:absolute;top:7%}
+#hmiHost #hmiCanvas .hmi-cylinder.air-linked .hmi-object-label{position:absolute!important;bottom:10%;left:24%;right:auto}
+#hmiHost #hmiCanvas .hmi-object :is(.air-caption,.hmi-cylinder-assembly){pointer-events:none!important}

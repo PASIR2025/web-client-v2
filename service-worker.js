@@ -1,5 +1,5 @@
-// WebClient PC · HMI 4.7.1
-const CACHE_NAME = 'simuplc-web-hmi-4.7.1';
+// WebClient PC · HMI 4.7.3
+const CACHE_NAME = 'simuplc-web-hmi-4.7.3';
 const CONTROL_SHELL = [
   "./",
   "./index.html",
@@ -50,7 +50,8 @@ const CONTROL_SHELL = [
   "./assets/js/core/plc-profile-ui.js?v=16",
   "./assets/js/hmi-processes-v435.js",
   "./assets/js/hmi-network-v440.js",
-  "./assets/js/hmi-air.js",
+  "./assets/js/hmi-air.js?v=473",
+  "./assets/js/hmi-hoses.js",
   "./assets/css/hmi-conveyor-v460.css",
   "./assets/js/hmi-liquid-v467.js?v=4613",
   "./assets/js/hmi-gear-v467.js",
@@ -61,8 +62,8 @@ const CONTROL_SHELL = [
   "./assets/js/hmi-global-control-v23.js?v=25",
   "./assets/js/core/unified-project-manager-v19.js?v=25.1",
   "./assets/js/core/pdf-composer-v25.js?v=25.4",
-  "./assets/css/hmi-design.css?v=470",
-  "./assets/js/hmi-editor.js",
+  "./assets/css/hmi-design.css?v=473",
+  "./assets/js/hmi-editor.js?v=473",
   "./assets/js/hmi-design.js?v=412b",
   "./assets/js/ladder/ladder-wiring-service.js",
   "./assets/js/ladder/ladder-documentation-service.js",
@@ -123,7 +124,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   // La instalación refresca Control en la caché actual sin purgar datos del origen.
   event.waitUntil(Promise.all([
-    caches.delete('simuplc-web-hmi-4.7.0'),
+    caches.delete('simuplc-web-hmi-4.7.1'),
     self.clients.claim()
   ]));
 });

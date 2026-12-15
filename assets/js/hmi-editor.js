@@ -39,10 +39,29 @@ window.createHmiEditor = ({dom,selected,project,locked,state,metadata}) => {
     host.classList.remove('hmi-settings-open');
     schedule();
   }
-  button(bar,'⚙ Editar',open);
-  button(bar,'Duplicar',()=>dom.duplicate.click());
-  const pin=button(bar,'Fijar',()=>byId('hmiPinned').click());
-  button(bar,'Eliminar',()=>dom.deleteSelected.click());
+  function tool(icon,label,run){
+    const b=button(bar,icon,run);b.title=label;b.setAttribute('aria-label',label);return b;
+  }
+  let sizing=null,tap=null,last=null;
+  tool('⚙','Editar',open);
+  tool('⧉','Duplicar',()=>dom.duplicate.click());
+  const rotate=tool('↻','Girar 90°',()=>byId('hmiRotateRightBtn').click());
+  const pin=tool('🔓','Fijar',()=>byId('hmiPinned').click());
+  const size=tool('⤢','Cambiar tamaño',()=>{sizing=sizing===active()?null:active();schedule();});
+  tool('⌫','Eliminar',()=>dom.deleteSelected.click());
+  canvas.addEventListener('pointerdown',ev=>{
+    const node=ev.target.closest('.hmi-object');
+    if(!node||ev.target.closest('button,input,[data-variable-slot],[data-resize]')||picking){tap=null;last=null;return;}
+    tap={id:node.dataset.id,x:ev.clientX,y:ev.clientY,p:ev.pointerId};
+  },true);
+  window.addEventListener('pointerup',ev=>{
+    const t=tap;tap=null;
+    if(!t||!active()||active().id!==t.id||ev.pointerId!==t.p||Math.hypot(t.x-ev.clientX,t.y-ev.clientY)>6){last=null;return;}
+    const now=performance.now();
+    if(last?.id===t.id&&now-last.time<390&&Math.hypot(t.x-last.x,t.y-last.y)<25){
+      last=null;requestAnimationFrame(open);
+    }else last={...t,time:now};
+  },true);
   const notice=make(host,'div','edit-notice');
   notice.hidden=true;
   let picking=null,frame=0;
@@ -90,14 +109,17 @@ window.createHmiEditor = ({dom,selected,project,locked,state,metadata}) => {
       const opened=host.classList.contains('hmi-settings-open');
       if(opened)sync();
       bar.hidden=!node||opened||pipes.getAttribute('aria-pressed')==='true'||!!picking||host.classList.contains('hmi-kiosk');
+      if(!el||el!==sizing||el.pinned||bar.hidden)sizing=null;
+      canvas.classList.toggle('is-sizing',!!sizing);
+      size.setAttribute('aria-pressed',String(!!sizing));
       if(bar.hidden)return;
-      pin.textContent=el.pinned?'Liberar':'Fijar';
+      pin.textContent=el.pinned?'🔒':'🔓';
+      pin.title=el.pinned?'Liberar':'Fijar';pin.setAttribute('aria-label',pin.title);
+      rotate.disabled=size.disabled=el.pinned||locked();
       const r=node.getBoundingClientRect(),v=viewport.getBoundingClientRect();
       if(r.right<v.left||r.left>v.right||r.bottom<v.top||r.top>v.bottom){bar.hidden=true;return;}
-      const x=Math.max(v.left+3,Math.min(v.right-bar.offsetWidth-3,(r.left+r.right-bar.offsetWidth)/2));
-      const y=r.top-bar.offsetHeight-12;
-      bar.style.left=x+'px';
-      bar.style.top=(y>v.top?y:Math.min(v.bottom-bar.offsetHeight-4,r.bottom+10))+'px';
+      bar.style.left=(v.right-bar.offsetWidth-8)+'px';
+      bar.style.top=(v.top+Math.max(4,(v.height-bar.offsetHeight)/2))+'px';
     });
   }
   viewport.addEventListener('scroll',schedule);

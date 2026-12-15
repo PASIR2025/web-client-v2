@@ -57,6 +57,7 @@ window.HmiAir=(()=>{
       return r;
     }
     for(const e of map.values())get(e);
+    if(projectOf&&net)HmiHoses.solve(elements,net,result,running);
     return result;
   }
   let uid=0;
@@ -103,15 +104,16 @@ window.HmiAir=(()=>{
   }
   let canvas,save,editable,items,current,notice,lines=[],pins=[],pending;
   const field=id=>document.getElementById(id);
-  function bind(dom,get,selected,allowed,commit){
-    canvas=dom.canvas;items=get;current=selected;editable=allowed;save=commit;
+  function bind(dom,get,selected,allowed,persistChanges,project){
+    projectOf=project;
+    canvas=dom.canvas;items=get;current=selected;editable=allowed;save=persistChanges;
     notice=document.createElement('button');
     notice.className='air-hint';notice.hidden=true;notice.onclick=clear;
     dom.host.append(notice);
     const panel=field('airPanel');
     const style=document.createElement('style');
     style.textContent=`
-      #hmiHost #hmiPlanBadge::after{content:' · 4.7.1'}
+      #hmiHost #hmiPlanBadge::after{content:' · 4.7.3'}
       #hmiHost #hmiCanvas .air-single .retract-cmd{display:none!important}
       #hmiHost #hmiCanvas .air-single .hmi-cylinder-barrel i:before{
         content:"";position:absolute;right:0;top:20%;height:60%;
@@ -120,7 +122,7 @@ window.HmiAir=(()=>{
     `;
     document.head.append(style);
     const version=field('hmiTools')?.querySelector('strong');
-    if(version)version.textContent=version.textContent.replace('4.7.0','4.7.1');
+    if(version)version.textContent=version.textContent.replace('4.7.0','4.7.3');
     const name=dom.host.querySelector('[data-hmi-add="solenoid"] span');
     if(name)name.textContent='Electroválvula 3/2 · 5/2';
     panel.querySelector('strong').insertAdjacentHTML('afterend',`
@@ -128,11 +130,18 @@ window.HmiAir=(()=>{
       <label>Distribuidor<select id="airWays"><option value="52">5/2 · doble efecto</option><option value="32">3/2 · simple efecto</option></select></label>
       <label>Posición inicial<select id="airRest"><option value="nc">Normalmente cerrada</option><option value="no">Normalmente abierta</option></select></label>`);
     field('airSpring').parentElement.firstChild.nodeValue='Accionamiento ';
-    panel.querySelector('.hmi-property-help').textContent='Conecta la salida de aire a P. Une A con A. Para doble efecto también se conecta B. La válvula 3/2 usa un cilindro simple y la 5/2 uno doble.';
+    panel.querySelector('.hmi-property-help').textContent='Conecta → a P. Toca cada par de pines por separado. Para derivar, toca un pin y luego la manguera. R y S son escapes.';
     panel.addEventListener('change',ev=>{
       const e=current(),f=ev.target;
       if(!e||!editable())return;
-      if(f.id==='airFrom')e.airFrom=f.value||(single(e)?directSpring:'');
+      if(f.id==='airFrom'){
+        e.airFrom=f.value||(single(e)?directSpring:'');
+        if(projectOf().airNet){
+          const keys=(cylinder(e)?['A','B']:['P']).map(p=>HmiHoses.key(e,p));
+          net.edges=net.edges.filter(l=>!keys.includes(l.a)&&!keys.includes(l.b));
+          net.edges.push(...HmiHoses.initial(items()).filter(l=>keys.includes(l.b)));
+        }
+      }
       if(f.id==='airEffect'){
         e.single=f.value==='single';
         if(!e.airFrom||e.airFrom===directSpring)e.airFrom=e.single?directSpring:'';
@@ -144,40 +153,155 @@ window.HmiAir=(()=>{
       save();
     });
     field('airBar').oninput=ev=>field('barValue').textContent=ev.target.value+' bar';
+    const header=document.createElement('div');
+    header.className='hose-tools';header.hidden=true;dom.host.append(header);
+    tools=header;
+    function action(title,run){
+      const b=document.createElement('button');b.type='button';b.textContent=title;
+      b.onclick=()=>{if(editable()&&chosen)run(chosen);};tools.append(b);
+    }
+    action('Automático',l=>{l.edge.style='auto';l.edge.via=[];commit();});
+    action('Ortogonal',l=>{l.edge.style='square';l.edge.via=[];commit();});
+    action('Flexible',l=>{l.edge.style='curve';l.edge.via=[];commit();});
+    action('+ Codo',l=>{l.edge.via=interior(l);l.edge.via.splice(l.index,0,l.at);l.edge.style='manual';commit();});
+    action('− Codo',l=>{
+      const via=interior(l);
+      if(!via.length)return;
+      via.splice(closest(via,l.at),1);l.edge.via=via;l.edge.style='manual';commit();
+    });
+    action('Derivar',l=>{const id=split(l,l.at);commit();start(id);});
+    for(const end of ['a','b'])action('Mover '+(end==='a'?'1':'2'),l=>{
+      reroute={edge:l.edge,end};start(l.edge[end==='a'?'b':'a']);
+    });
+    action('Eliminar',l=>{net.edges.splice(net.edges.indexOf(l.edge),1);commit();});
+    action('Listo',clear);
     dom.host.addEventListener('pointerdown',ev=>{
-      const pin=ev.target.closest('[data-air-port]');
-      if(!pin||!editable()){
-        if(!notice.contains(ev.target))clear();
-        return;
-      }
+      if(!editable()||header.contains(ev.target)||notice.contains(ev.target))return;
+      const hit=ev.target.closest('[data-air-port],[data-hose],[data-tee],[data-grip]');
+      if(!hit){clear();return;}
       ev.preventDefault();ev.stopImmediatePropagation();
-      const next=pins.find(p=>p.node===pin);
-      if(!next)return;
-      if(!pending){
-        pending=next;
-        pin.classList.add('first');
-        for(const p of pins)if(pair(next,p))p.node.classList.add('match');
-        notice.textContent='Toca un pin verde · Cancelar ×';
-        notice.hidden=false;
+      const pos=local(ev);
+      const pin=pins.find(p=>p.node===hit);
+      if(pin){endpoint(pin.id);return;}
+      if(hit.dataset.tee){
+        const t=net.tees.find(t=>t.id===hit.dataset.tee);
+        if(pending)endpoint(t.id);
+        else drag(ev,xy=>{t.x=xy[0];t.y=xy[1];position();},()=>start(t.id));
         return;
       }
-      const link=pair(pending,next);
-      clear();
-      if(link){
-        link.to.airFrom=link.from.id;
-        save();
+      if(hit.dataset.grip){
+        const l=chosen,index=Number(hit.dataset.grip);
+        if(!l)return;
+        drag(ev,xy=>{l.points[index]=xy;l.edge.style='manual';l.edge.via=interior(l);position();},()=>{l.at=l.points[index];});
+        return;
       }
+      const l=lines[Number(hit.dataset.hose)];
+      if(!l)return;
+      const near=nearest(l.points,pos);
+      if(pending){
+        if(l.edge===reroute?.edge||[l.edge.a,l.edge.b].includes(pending))return;
+        endpoint(split(l,near.at));return;
+      }
+      clear();chosen=l;l.at=near.at;l.index=near.index;
+      tools.hidden=false;l.group.classList.add('hose-selected');handles(l);
+      const pts=l.points.map(p=>p.slice()),i=l.index;
+      const axis=Math.abs(pts[i][0]-pts[i+1][0])<Math.abs(pts[i][1]-pts[i+1][1])?0:1;
+      drag(ev,xy=>{
+        const next=pts.map(p=>p.slice());
+        next[i][axis]=next[i+1][axis]=xy[axis];
+        if(i===0)next.unshift(pts[0]);
+        if(i===pts.length-2)next.push(pts.at(-1));
+        l.edge.style='manual';l.edge.via=next.slice(1,-1);position();
+      });
     },true);
+    window.addEventListener('keydown',ev=>{if(ev.key==='Escape')clear();});
   }
-  function pair(a,b){
-    if(a.out===b.out)return;
-    const [src,dst]=a.out?[a,b]:[b,a];
-    if(accepts(dst.e,src.e)&&(!valve(src.e)||src.name===dst.name))return {from:src.e,to:dst.e};
-  }
+  let net,tools,chosen,reroute,svg,projectOf;
+  const ns='http://www.w3.org/2000/svg';
   function clear(){
-    if(!pending)return;
-    pending=null;notice.hidden=true;
+    chosen?.group.classList.remove('hose-selected');chosen=null;pending=null;reroute=null;
+    tools.hidden=true;notice.hidden=true;
+    svg?.querySelectorAll('[data-grip],.hose-number').forEach(n=>n.remove());
     for(const p of pins)p.node.classList.remove('match','first');
+    canvas.classList.remove('wiring-air');
+  }
+  function start(id){
+    pending=id;tools.hidden=true;canvas.classList.add('wiring-air');
+    for(const p of pins)p.node.classList.add(p.id===id?'first':'match');
+    notice.textContent='Toca otro pin o una manguera · Cancelar ×';notice.hidden=false;
+  }
+  function endpoint(id){
+    if(!pending){clear();start(id);return;}
+    if(pending===id){clear();return;}
+    if(reroute)reroute.edge[reroute.end]=id;
+    else HmiHoses.connect(net,pending,id);
+    commit();
+  }
+  function commit(){
+    for(const p of pins){
+      if(cylinder(p.e)&&net.edges.some(e=>e.a===p.id||e.b===p.id))p.e.airFrom='@hoses';
+    }
+    projectOf().airNet=net;
+    clear();save(true);
+  }
+  function split(l,at){
+    const id='T'+Date.now().toString(36)+Math.random().toString(36).slice(2);
+    net.tees.push({id,x:at[0],y:at[1]});
+    const i=nearest(l.points,at).index;
+    net.edges.splice(net.edges.indexOf(l.edge),1,
+      {a:l.edge.a,b:id,via:l.points.slice(1,i+1),style:'manual'},
+      {a:id,b:l.edge.b,via:l.points.slice(i+1,-1),style:'manual'});
+    return id;
+  }
+  function drag(ev,move,tap){
+    let moved=false;
+    function update(e){
+      if(e.pointerId!==ev.pointerId||!editable())return;
+      if(!moved&&Math.hypot(e.clientX-ev.clientX,e.clientY-ev.clientY)<4)return;
+      moved=true;move(local(e));
+    }
+    function end(e){
+      if(e.pointerId!==ev.pointerId)return;
+      window.removeEventListener('pointermove',update,true);
+      window.removeEventListener('pointerup',end,true);
+      window.removeEventListener('pointercancel',end,true);
+      if(!editable())return;
+      if(moved)commit();else if(e.type==='pointerup')tap?.();
+    }
+    window.addEventListener('pointermove',update,true);
+    window.addEventListener('pointerup',end,true);
+    window.addEventListener('pointercancel',end,true);
+  }
+  const interior=l=>l.points.slice(1,-1);
+  const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  function closest(points,xy){return points.reduce((i,p,j)=>distance(p,xy)<distance(points[i],xy)?j:i,0);}
+  function nearest(points,xy){
+    let best=Infinity,res;
+    for(let i=0;i<points.length-1;i++){
+      const [x,y]=points[i],dx=points[i+1][0]-x,dy=points[i+1][1]-y;
+      const t=Math.max(0,Math.min(1,((xy[0]-x)*dx+(xy[1]-y)*dy)/(dx*dx+dy*dy||1)));
+      const at=[x+dx*t,y+dy*t],d=distance(xy,at);
+      if(d<best){best=d;res={index:i,at};}
+    }
+    return res;
+  }
+  function local(ev){
+    const r=canvas.getBoundingClientRect(),s=r.width/canvas.offsetWidth;
+    return [Math.max(0,Math.min(canvas.clientWidth,(ev.clientX-r.left)/s-canvas.clientLeft)),
+      Math.max(0,Math.min(canvas.clientHeight,(ev.clientY-r.top)/s-canvas.clientTop))];
+  }
+  function shape(tag,owner=svg){
+    const n=document.createElementNS(ns,tag);owner.append(n);return n;
+  }
+  function handles(l){
+    svg.querySelectorAll('[data-grip],.hose-number').forEach(n=>n.remove());
+    l.points.forEach(([x,y],i)=>{
+      if(i===0||i===l.points.length-1){
+        const n=shape('text');n.classList.add('hose-number');n.textContent=i?'2':'1';n.setAttribute('x',x+14);n.setAttribute('y',y-12);
+      }else{
+        const n=shape('circle');n.dataset.grip=i;n.setAttribute('cx',x);n.setAttribute('cy',y);n.setAttribute('r',8);
+      }
+    });
   }
   function edit(e,dom){
     field('airPanel').hidden=!kind(e);
@@ -202,8 +326,15 @@ window.HmiAir=(()=>{
     items().forEach((src,i)=>{
       if(accepts(e,src))select.add(new Option(src.label+' · #'+(i+1),src.id));
     });
-    select.value=e.airFrom===directSpring?'':e.airFrom||'';
-    if(e.airFrom&&e.airFrom!==directSpring&&!select.value)select.add(new Option(items().some(s=>s.id===e.airFrom)?'Tipo incompatible · revisa la válvula':'Equipo eliminado · sin aire',e.airFrom,true,true));
+    if(projectOf().airNet&&e.type!=='air-tank'){
+      const keys=(cylinder(e)?['A','B']:['P']).map(p=>HmiHoses.key(e,p));
+      const linked=net.edges.some(l=>keys.includes(l.a)||keys.includes(l.b));
+      if(linked||e.airFrom==='@hoses'){
+        select.add(new Option(linked?'Mangueras del lienzo':'Sin aire · conectar pines','@hoses',true,true));
+        select.lastElementChild.disabled=true;
+      }else select.value='';
+    }else select.value=e.airFrom===directSpring?'':e.airFrom||'';
+    if(!projectOf().airNet&&e.airFrom&&e.airFrom!==directSpring&&!select.value)select.add(new Option(items().some(s=>s.id===e.airFrom)?'Tipo incompatible · revisa la válvula':'Equipo eliminado · sin aire',e.airFrom,true,true));
     if((!cylinder(e)&&!valve(e))||(cylinder(e)&&e.airFrom)){
       dom.propTag.parentElement.hidden=true;dom.propTag2Wrap.hidden=true;
     }
@@ -220,8 +351,8 @@ window.HmiAir=(()=>{
   function draw(){
     clear();pins=[];lines=[];
     const elements=items().filter(kind);
-    if(!elements.length)return;
-    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    if(!elements.length){net=null;return;}
+    svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
     svg.classList.add('air-lines');canvas.prepend(svg);
     const nodes=new Map([...canvas.querySelectorAll('.hmi-object')].map(n=>[n.dataset.id,n]));
     for(const e of elements){
@@ -229,10 +360,10 @@ window.HmiAir=(()=>{
       function port(name,out,x,y,parent=n){
         const node=document.createElement('button');
         node.type='button';node.dataset.airPort=name;node.textContent=name==='OUT'?'→':name;
-        node.title=name==='OUT'?'Salida de aire':name==='P'?'Alimentación de aire':'Cámara '+name;
+        node.title=({A:'2 · A',B:'4 · B',P:'1 · Alimentación',R:'3 · Escape',S:'5 · Escape'})[name]||(name==='OUT'?'Salida de aire':name==='P'?'Alimentación de aire':'Cámara '+name);
         node.style.left=x+'%';node.style.top=y+'%';
         node.disabled=!editable();
-        parent.append(node);pins.push({e,name,out,node});
+        parent.append(node);pins.push({e,name,out,node,id:HmiHoses.key(e,name)});
       }
       if(cylinder(e)){
         n.classList.toggle('air-linked',!!e.airFrom&&e.airFrom!==directSpring);
@@ -241,55 +372,67 @@ window.HmiAir=(()=>{
         port('A',false,15,87,body);if(!single(e))port('B',false,46,87,body);
       }else{
         n.classList.add('air-device');
-        if(valve(e)){port('P',false,50,65);port('A',true,32.5,0);if(!three(e))port('B',true,67.5,0);}
+        if(valve(e)){port('P',false,50,65);port('A',true,32.5,0);port('R',false,30,57);if(!three(e)){port('B',true,67.5,0);port('S',false,70,57);}}
         if(e.type==='air-frl')port('P',false,0,27);
         if(e.type==='air-gauge')port('P',false,50,65);
         if(e.type==='air-frl'||e.type==='air-tank')port('OUT',true,100,e.type==='air-frl'?27:32);
       }
     }
-    for(const dst of pins.filter(p=>!p.out)){
-      const src=pins.find(p=>p.out&&p.e.id===dst.e.airFrom&&accepts(dst.e,p.e)&&p.name===(cylinder(dst.e)?dst.name:'OUT'));
-      if(!src)continue;
-      const paths=[0,1].map(()=>{
-        const path=document.createElementNS(svg.namespaceURI,'path');
-        svg.append(path);return path;
-      });
-      lines.push({src,dst,paths});
+    net=HmiHoses.network(projectOf());
+    for(const edge of net.edges){
+      const group=shape('g');
+      const paths=[shape('path',group),shape('path',group),shape('path',group)];
+      if(editable())paths[2].dataset.hose=lines.length;
+      lines.push({edge,group,paths});
+    }
+    for(const t of net.tees){
+      const circle=shape('circle');
+      circle.setAttribute('r',8);circle.dataset.tee=t.id;
+      if(!editable())circle.style.pointerEvents='none';
     }
     position();
   }
   function position(){
     if(!lines.length)return;
-    const rect=canvas.getBoundingClientRect(),scale=rect.width/canvas.offsetWidth;
-    if(!scale||!Number.isFinite(scale))return;
-    function point(pin){
-      const r=pin.node.getBoundingClientRect();
-      return [(r.left+r.width/2-rect.left)/scale-canvas.clientLeft,(r.top+r.height/2-rect.top)/scale-canvas.clientTop];
+    const coords=new Map();
+    for(const p of pins){
+      const r=p.node.getBoundingClientRect();
+      coords.set(p.id,local({clientX:r.x+r.width/2,clientY:r.y+r.height/2}));
     }
-    for(const {src,dst,paths} of lines){
-      const [x,y]=point(src),[u,v]=point(dst);
-      const bend=Math.max(36,Math.min(135,Math.hypot(u-x,v-y)*.4));
-      let d=src.name==='OUT'?`M${x} ${y} C${x+bend} ${y} ${u-bend} ${v} ${u} ${v}`:
-        `M${x} ${y} C${x} ${y-bend} ${u} ${v+bend} ${u} ${v}`;
-      if(src.name==='OUT'&&dst.e.type==='air-frl'&&u<x&&v>y+90&&u>30){
-        const mid=y+(v-y)*.65;
-        d=`M${x} ${y} q26 0 26 22 V${mid-15} q0 15 -15 15 H${u-12} q-15 0 -15 15 V${v-14} q0 14 14 14 H${u}`;
+    svg.querySelectorAll('[data-tee]').forEach((n,i)=>{
+      const t=net.tees[i];coords.set(t.id,[t.x,t.y]);
+      n.setAttribute('cx',t.x);n.setAttribute('cy',t.y);
+    });
+    for(const l of lines){
+      const {edge,paths}=l,a=coords.get(edge.a),b=coords.get(edge.b);
+      if(!a||!b)continue;
+      const [x,y]=a,[u,v]=b,dx=u-x,dy=v-y;
+      const horizontal=edge.a.endsWith(':OUT')||Math.abs(dx)>Math.abs(dy);
+      let via=horizontal?[[(x+u)/2,y],[(x+u)/2,v]]:[[x,(y+v)/2],[u,(y+v)/2]];
+      if(edge.style==='manual')via=edge.via;
+      else if(Math.min(Math.abs(dx),Math.abs(dy))<3)via=[];
+      else if((!edge.style||edge.style==='auto')&&edge.a.endsWith(':OUT')&&dx<0&&dy>0){
+        via=[[x+20,y],[x+20,y+dy*.48],[u-20,y+dy*.48],[u-20,v]];
       }
-      if(src.name==='OUT'&&valve(dst.e)&&u>x+155&&Math.abs(v-y)<65){
-        const bottom=Math.max(y,v)+95;
-        d=`M${x} ${y} h18 q18 0 18 18 V${bottom-18} q0 18 18 18 H${u-130} q18 0 18 -18 V${v+29} q0 -18 18 -18 H${u-18} Q${u} ${v+11} ${u} ${v}`;
+      l.points=[a,...via,b];
+      let d='M'+l.points.join(' L');
+      if(edge.style==='curve'){
+        d=horizontal?`M${a} C${x+dx*.55},${y} ${u-dx*.55},${v} ${b}`:`M${a} C${x},${y+dy*.55} ${u},${v-dy*.55} ${b}`;
+        paths[0].setAttribute('d',d);
+        const length=paths[0].getTotalLength();
+        l.points=Array.from({length:13},(_,i)=>{const p=paths[0].getPointAtLength(i*length/12);return [p.x,p.y];});
       }
-      for(const p of paths)p.setAttribute('d',d);
+      paths.forEach(p=>p.setAttribute('d',d));
+      if(chosen===l)handles(l);
     }
   }
   function paint(result,running){
-    for(const {src,dst,paths} of lines){
-      const r=result.get(src.e);
+    for(const {edge,paths} of lines){
+      const r=result.hoses?.get(edge);
       if(!r)continue;
-      const live=r.bar&&!r.fault&&(src.name==='OUT'||(src.name==='A')===r.forward);
-      paths[1].style.stroke=r.fault?'#ff5656':live?'#36d7ff':'#839aac';
-      const moving=cylinder(dst.e)&&((r.forward&&dst.e.position<100)||(!r.forward&&dst.e.position>0));
-      paths[1].classList.toggle('pressurized',!!(live&&running&&moving));
+      paths[1].style.stroke=r.fault?'#ff5656':r.pressure?'#36d7ff':r.vent?'#df995b':'#839aac';
+      paths[1].classList.toggle('pressurized',!!(running&&r.flow));
+      paths[1].style.animationDirection=r.flow<0?'reverse':'normal';
     }
     const seen=new Set();
     for(const p of pins){
