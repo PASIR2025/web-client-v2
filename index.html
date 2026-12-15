@@ -3919,7 +3919,7 @@ body.mode-control #editorSelectBtn{display:none!important}
 <div class="hmi-connection-badge offline" id="hmiConnectionBadge"><span></span> Simulación detenida</div>
 </div>
 <div id="hmiTools" hidden>
-<strong>Área de trabajo · HMI 4.7.13</strong>
+<strong>Área de trabajo · HMI 4.7.14</strong>
 <label style="grid-template-columns:auto 1fr;align-items:center;padding:8px 0;cursor:pointer"><input type="checkbox" autocomplete="off" style="width:20px;height:20px;accent-color:#0aa688" id="hmiSound"> Sonido · Control y HMI</label>
 <label>Perfil de sonido<select id="hmiSoundMode"></select></label>
 <label>Tema de todos los editores<select id="hmiTheme"></select></label>
@@ -18584,7 +18584,7 @@ body.mode-hmi #hmiHost{top:0!important}
 <script src="./assets/js/hmi-processes-v435.js?v=4713"></script>
 <script src="./assets/js/machine-audio.js?v=4713"></script>
 <script src="./assets/js/hmi-hoses.js?v=4713"></script>
-<script src="./assets/js/hmi-air.js?v=4713"></script>
+<script src="./assets/js/hmi-air.js?v=4714"></script>
 <script src="./assets/js/hmi-mixer.js?v=4713"></script>
 <script src="./assets/js/hmi-network-v440.js?v=4713"></script>
 <link rel="stylesheet" href="./assets/css/hmi-conveyor-v460.css">
@@ -20448,6 +20448,7 @@ body.mode-hmi #hmiHost{top:0!important}
                rect.top-box.top+(top+bottom)*canvasScale()/2-v.clientHeight/2);
     persist();
   }
+  let lastDesignLayout;
   function fitCanvas(){
     if(!dom.viewport||!dom.stage)return;
     // Scrollbars change clientWidth/Height during zoom. Fit against the stable
@@ -20456,6 +20457,14 @@ body.mode-hmi #hmiHost{top:0!important}
     const vh=Math.max(240,dom.viewport.offsetHeight-24);
     let fit;
     fit=Math.max(.01,Math.min(vw/CANVAS_W,(vh-38)/CANVAS_H,1));
+    // Toggling the desktop library changes available width, not the user's scale.
+    if(project.mode==='design'&&innerWidth>900&&dom.viewport.offsetWidth&&!project.uiCollapsed){
+      const open=dom.palette.classList.contains('open');
+      if(lastDesignLayout?.owner===project&&lastDesignLayout.open!==open&&lastDesignLayout.width===innerWidth){
+        project.zoom=lastDesignLayout.scale/fit;
+      }
+      lastDesignLayout={owner:project,open,width:innerWidth,scale:fit*currentZoom()};
+    }else lastDesignLayout=null;
     const zoom=clamp(currentZoom(),.45,Math.max(2.5,2/fit)),scale=fit*zoom;dom.stage.style.width=(CANVAS_W*scale)+'px';dom.stage.style.height=(CANVAS_H*scale)+'px';dom.canvas.style.transform='scale('+scale+')';dom.canvas.style.transformOrigin='top left';dom.stage.dataset.scale=String(scale);dom.stage.dataset.fitScale=String(fit);const zv=document.getElementById('hmiZoomValue');if(zv)zv.textContent=Math.round(zoom*100)+'%';
     HmiNetwork.position();HmiAir.position();
   }
@@ -21200,7 +21209,7 @@ body.mode-hmi #hmiHost{top:0!important}
 #hmiHost.hmi-has-selection .hmi-properties-panel{opacity:1;transform:translateY(0);pointer-events:auto}
 #hmiHost:not(.hmi-has-selection) .hmi-properties-panel{visibility:hidden}
 #hmiHost .hmi-properties-panel .hmi-panel-head{position:sticky;top:-9px;z-index:4;background:rgba(244,248,251,.98);padding-top:5px}
-#hmiHost .hmi-viewport{grid-column:2!important;min-width:0!important}
+#hmiHost .hmi-viewport{min-width:0!important}
 #hmiHost .hmi-palette-panel{grid-column:1!important}
 
 /* Componentes vectoriales transparentes y proporcionados */
@@ -23688,8 +23697,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script src="./assets/js/fbd/fbd-groups.js"></script>
 <link rel="stylesheet" href="./assets/css/edit-tools.css">
 <script src="./assets/js/shared/edit-history.js"></script>
-<link rel="stylesheet" href="./assets/css/hmi-design.css?v=4713">
+<link rel="stylesheet" href="./assets/css/hmi-design.css?v=4714">
 <script src="./assets/js/hmi-design.js?v=412b"></script>
-<style>#hmiPlanBadge::after{content:' · 4.7.13'}</style>
+<style>#hmiPlanBadge::after{content:' · 4.7.14'}</style>
 </body>
 </html>

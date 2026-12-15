@@ -1,5 +1,5 @@
-// WebClient PC · HMI 4.7.13
-const CACHE_NAME = 'simuplc-web-hmi-4.7.13';
+// WebClient PC · HMI 4.7.14
+const CACHE_NAME = 'simuplc-web-hmi-4.7.14';
 const CONTROL_SHELL = [
   "./docs/audio/motor-continuo.mp3",
   "./docs/audio/motor-potente.mp3",
@@ -59,7 +59,7 @@ const CONTROL_SHELL = [
   "./assets/js/hmi-processes-v435.js?v=4713",
   "./assets/js/hmi-mixer.js?v=4713",
   "./assets/js/hmi-network-v440.js?v=4713",
-  "./assets/js/hmi-air.js?v=4713",
+  "./assets/js/hmi-air.js?v=4714",
   "./assets/js/machine-audio.js?v=4713",
   "./assets/js/hmi-hoses.js?v=4713",
   "./assets/css/hmi-conveyor-v460.css",
@@ -72,7 +72,7 @@ const CONTROL_SHELL = [
   "./assets/js/hmi-global-control-v23.js?v=25",
   "./assets/js/core/unified-project-manager-v19.js?v=25.2",
   "./assets/js/core/pdf-composer-v25.js?v=25.4",
-  "./assets/css/hmi-design.css?v=4713",
+  "./assets/css/hmi-design.css?v=4714",
   "./assets/js/hmi-editor.js?v=4713",
   "./assets/js/hmi-design.js?v=412b",
   "./assets/js/ladder/ladder-wiring-service.js",

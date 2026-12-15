@@ -481,6 +481,8 @@
 #hmiHost .operation-mode #hmiZoomControls :is(#hmiUndo,#hmiRedo){display:none!important}
 @media(min-width:901px){
  #hmiHost:not(.hmi-kiosk) .hmi-app-shell:not(.operation-mode) #hmiLibraryToggleBtn{display:grid!important}
+ #hmiHost.hmi-library-open:not(.hmi-kiosk) .hmi-app-shell:not(.operation-mode) #hmiLibraryToggleBtn{display:none!important}
+ #hmiHost.hmi-library-open #hmiPalette #hmiPaletteCloseBtn{display:grid!important;place-items:center}
  #hmiHost:not(.hmi-kiosk) .hmi-app-shell:not(.operation-mode) #hmiPalette:not(.open){display:none!important}
  #hmiHost:not(.hmi-kiosk):not(.hmi-library-open) .hmi-app-shell:not(.operation-mode) .hmi-editor-layout{grid-template-columns:minmax(0,1fr)!important}
 }
