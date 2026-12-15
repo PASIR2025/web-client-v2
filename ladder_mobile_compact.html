@@ -5819,6 +5819,7 @@ if ('serviceWorker' in navigator) {
   };
 
   async function customNew(){
+    if(parent!==window&&parent.SimuPLCUnifiedProjects){parent.SimuPLCUnifiedProjects.openNew('ladder');return;}
     var ok = await window.SimuPLCModal.confirm('Se limpiará el editor actual. Tu otro modo no se tocará cuando sea posible.', 'Nuevo circuito');
     if(!ok) return;
     try{ if(typeof window.hideSplash === 'function') window.hideSplash(); }catch(_){ }

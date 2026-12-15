@@ -459,3 +459,28 @@
 #hmiHost #hmiProperties #hmiTankOptions .hmi-property-row label:has(>.edit-number[hidden]){display:none!important}
 #hmiHost #hmiProperties #hmiTankOptions .hmi-property-row label[hidden]{display:none!important}
 #hmiHost #hmiProperties #hmiTankOptions .hmi-property-row :is(.edit-range,select){max-width:100%;width:100%}
+
+/* Shared design controls, independent of the canvas scroll position. */
+#hmiHost .hose-tools:not([hidden]){
+ left:auto;right:8px;top:74px;bottom:auto;transform:none;flex-flow:column nowrap;
+ justify-content:flex-start;max-height:calc(100dvh - 104px);overflow-y:auto;overscroll-behavior:contain
+}
+#hmiHost .hose-tools button{flex-shrink:0}
+#hmiHost #hmiCanvas .air-fitting{
+ pointer-events:none;position:absolute;display:block;left:50%;bottom:50%;transform:translateX(-50%);
+ width:13px;height:13px;border:1px solid #172d3d;border-radius:3px;box-sizing:border-box;
+ background:linear-gradient(90deg,#4b6272,#f4fbff 28%,#9daebd 60%,#415568);
+ box-shadow:inset 0 2px #a37c37,inset 0 3px #ffde94,inset 0 -3px #1398e5,inset 0 -5px #142738
+}
+#hmiHost #hmiCanvas .air-fitting.upper{bottom:auto;top:50%;transform:translateX(-50%) rotate(180deg)}
+#hmiHost #hmiZoomControls :is(#hmiUndo,#hmiRedo){
+ display:block!important;min-width:38px!important;width:38px!important;height:38px!important;
+ border-radius:50%!important;font:700 23px system-ui!important;margin-right:5px!important;padding:0!important
+}
+#hmiHost #hmiZoomControls button:disabled{opacity:.45}
+#hmiHost .operation-mode #hmiZoomControls :is(#hmiUndo,#hmiRedo){display:none!important}
+@media(min-width:901px){
+ #hmiHost:not(.hmi-kiosk) .hmi-app-shell:not(.operation-mode) #hmiLibraryToggleBtn{display:grid!important}
+ #hmiHost:not(.hmi-kiosk) .hmi-app-shell:not(.operation-mode) #hmiPalette:not(.open){display:none!important}
+ #hmiHost:not(.hmi-kiosk):not(.hmi-library-open) .hmi-app-shell:not(.operation-mode) .hmi-editor-layout{grid-template-columns:minmax(0,1fr)!important}
+}

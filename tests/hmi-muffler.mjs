@@ -28,3 +28,11 @@ for(const swap of [false,true]){
   }
 }
 console.log('OK · R y S independientes con A/B directos e invertidos');
+valve.ways='42';
+assert.deepEqual(HmiHoses.ports(valve),['P','A','B','R']);
+for(const on of [false,true]){
+  assert.equal(check(null,on),1);
+  assert.equal(check('R',on),.15);
+  assert.equal(check('R',on,true),.15);
+}
+console.log('OK · 4/2 con escape común en ambas posiciones');

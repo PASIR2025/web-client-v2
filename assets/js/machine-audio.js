@@ -2,13 +2,16 @@
 window.MachineAudio=(()=>{
   const categories={button:'Pulsadores y emergencia',selector:'Selectores',switch:'Interruptores',coil:'Contactores',valve:'Válvulas',air:'Aire y movimiento',end:'Tac en los extremos',motor:'Motores',pump:'Bombas'};
   const presets={global:'Global',industrial:'Industrial',taps:'Pulsadores y tac'};
-  const sounds={auto:'Automático · A normal / C con variador',suave:'A · Suave',industrial:'B · Industrial',variador:'C · Variador'};
+  const sounds={auto:'Automático · Suave',suave:'A · Suave',industrial:'B · Industrial',variador:'C · Variador',
+    continuo:'D · Marcha continua',potente:'E · Industrial potente',directo:'F · Arranque directo',progresivo:'G · Arranque suave',agudo:'H · Chillido agudo'};
+  const windows={continuo:[.6,3.8],potente:[2,6.8],directo:[2,5.8],progresivo:[4,7.8],agudo:[5,9.8]};
+  const loop=name=>windows[name]||[2.4,3.4];
   const key='simuplc.audio.v2',controls=new Map(),buffers=new Map(),voices=new Map(),requests=new Map();
-  let context,noise,bus,states=new WeakMap(),enabled=false,mode='global',volume=65,tone='auto',flags={};
+  let context,noise,bus,states=new WeakMap(),enabled=false,mode='global',volume=65,tone='auto',driveTone='agudo',flags={};
   function preset(name){
     mode=name;
     for(const k of Object.keys(categories))flags[k]=name==='industrial'||(name==='taps'?['button','end'].includes(k):k!=='air');
-    tone='auto';
+    tone='auto';driveTone='agudo';
   }
   try{
     const saved=JSON.parse(localStorage.getItem(key)||'{}');
@@ -17,6 +20,7 @@ window.MachineAudio=(()=>{
     if(saved.mode==='custom')mode='custom';
     for(const k of Object.keys(categories))if(typeof saved.flags?.[k]==='boolean')flags[k]=saved.flags[k];
     if(Object.hasOwn(sounds,saved.tone))tone=saved.tone;
+    if(saved.driveTone!=='auto'&&Object.hasOwn(sounds,saved.driveTone))driveTone=saved.driveTone;
     if(Number.isFinite(saved.volume))volume=Math.min(100,Math.max(0,saved.volume));
     enabled=saved.enabled===true;
   }catch{preset('global');}
@@ -28,12 +32,13 @@ window.MachineAudio=(()=>{
       panel.querySelector('output').textContent=volume+' %';
       panel.querySelector('input[type=range]').value=volume;
       panel.querySelector('[data-tone]').value=tone;
+      panel.querySelector('[data-drive-tone]').value=driveTone;
       for(const field of panel.querySelectorAll('[data-category]'))field.checked=flags[field.dataset.category];
     }
     if(bus)bus.gain.setTargetAtTime(enabled?volume/100:0,context.currentTime,.015);
   }
   function apply(){
-    try{localStorage.setItem(key,JSON.stringify({enabled,flags,volume,mode,tone}));}catch{}
+    try{localStorage.setItem(key,JSON.stringify({enabled,flags,volume,mode,tone,driveTone}));}catch{}
     if(!enabled){
       clearTimeout(idleTimer);stopAll();states=new WeakMap();
       context?.close().catch(()=>{});context=noise=bus=null;
@@ -55,20 +60,23 @@ window.MachineAudio=(()=>{
       panel.append(input.parentElement,select.parentElement);
       const box=doc.createElement('div');
       box.style.cssText='display:grid;gap:10px;margin-top:10px';
-      box.innerHTML='<label>Volumen general <output></output><input style="width:100%;accent-color:#0aa688" type="range" min="0" max="100"></label><label>Motor y bomba<select data-tone></select></label><button type="button">Probar motor</button><small>Global incluye los mandos y los topes. Industrial añade el aire. Al cambiar un ajuste individual se crea un perfil personalizado.</small>';
+      box.innerHTML='<label>Volumen general <output></output><input style="width:100%;accent-color:#0aa688" type="range" min="0" max="100"></label><label>Motor y bomba<select data-tone></select></label><button type="button">Probar motor</button><label>Con variador de frecuencia<select data-drive-tone></select></label><button type="button" data-preview-drive>Probar variador</button><small>Global incluye los mandos y los topes. Industrial añade el aire. Al cambiar un ajuste individual se crea un perfil personalizado.</small>';
       panel.append(box);
       for(const el of panel.querySelectorAll('select,button'))el.style.cssText='min-height:36px;border:1px solid #648399;border-radius:7px;background:#203a50;color:white;padding:5px;width:100%;font-size:14px';
       box.querySelector('button').style.background='#087466';
       const choice=box.querySelector('select');
       for(const [k,label] of Object.entries(sounds))choice.add(new Option(label,k));
       choice.onchange=()=>{tone=choice.value;mode='custom';apply();};
+      const drive=box.querySelector('[data-drive-tone]');
+      for(const [k,label] of Object.entries(sounds))if(k!=='auto')drive.add(new Option(label,k));
+      drive.onchange=()=>{driveTone=drive.value;mode='custom';apply();};
       const range=box.querySelector('input');
       range.oninput=()=>{volume=+range.value;if(volume&&enabled&&!context)unlock();apply();};
-      box.querySelector('button').onclick=ev=>{
+      for(const preview of box.querySelectorAll('button'))preview.onclick=ev=>{
         ev.stopPropagation();
         if(!enabled){enabled=true;apply();}
         unlock();stop('preview');
-        start('preview',{tone:tone==='auto'?'suave':tone,rate:1},true);
+        start('preview',{tone:preview.hasAttribute('data-preview-drive')?driveTone:tone==='auto'?'suave':tone,rate:1},true);
       };
       panel.ontoggle=()=>{if(!panel.open)stop('preview');};
       for(const [k,label] of Object.entries(categories)){
@@ -125,12 +133,13 @@ window.MachineAudio=(()=>{
     voices.delete(id);rest();if(!v.preview)balance();
     if(!v.src)return;
     const now=context.currentTime;
-    v.gain.gain.setTargetAtTime(0,now,.03);v.src.stop(now+.15);
-    if(coast&&context.state==='running'&&enabled&&volume&&!document.hidden){
-      const tail=context.createBufferSource(),fade=context.createGain();
-      tail.buffer=v.src.buffer;fade.gain.value=0;fade.gain.linearRampToValueAtTime(.43,now+.04);
-      tail.connect(fade).connect(bus);tail.start(now,3.53);
-    }
+    const duration=coast&&enabled&&!document.hidden ? .85 : .08;
+    const gain=v.gain.gain;
+    gain.cancelAndHoldAtTime?.(now);
+    if(!gain.cancelAndHoldAtTime)gain.cancelScheduledValues?.(now);
+    if(coast)v.src.playbackRate.linearRampToValueAtTime?.(.12,now+duration);
+    gain.linearRampToValueAtTime?.(0,now+duration);
+    v.src.stop(now+duration);
   }
   function stopAll(){for(const id of voices.keys())stop(id);}
   // Blend the end of a steady revolution into the start, outside the run-up and coast.
@@ -140,7 +149,7 @@ window.MachineAudio=(()=>{
       buffers.set(name,fetch('./docs/audio/motor-'+name+'.mp3').then(r=>{
         if(!r.ok)throw Error('Audio');return r.arrayBuffer();
       }).then(bytes=>ctx.decodeAudioData(bytes)).then(buffer=>{
-        const data=buffer.getChannelData(0),hz=buffer.sampleRate,n=Math.round(.06*hz),end=Math.round(3.4*hz),begin=Math.round(2.4*hz);
+        const data=buffer.getChannelData(0),hz=buffer.sampleRate,n=Math.round(.06*hz),end=Math.round(loop(name)[1]*hz),begin=Math.round(loop(name)[0]*hz);
         for(let i=0;i<n;i++)data[end-n+i]=data[end-n+i]*(1-i/n)+data[begin-n+i]*i/n;
         return buffer;
       }).catch(error=>{buffers.delete(name);throw error;}));
@@ -162,7 +171,7 @@ window.MachineAudio=(()=>{
       if(voices.get(id)!==v)return;
       const src=context.createBufferSource(),gain=context.createGain();
       v.src=src;v.gain=gain;src.buffer=buffer;src.loop=!preview;
-      src.loopStart=2.4;src.loopEnd=3.4;src.playbackRate.value=v.rate;
+      [src.loopStart,src.loopEnd]=loop(v.tone);src.playbackRate.value=v.rate;
       gain.gain.value=.45;src.connect(gain).connect(bus);
       src.onended=()=>{if(voices.get(id)===v){voices.delete(id);rest();}};
       src.start();if(!preview)balance(v);
@@ -173,7 +182,7 @@ window.MachineAudio=(()=>{
     const next=new Map();
     for(const r of Array.from(requests.values()).reverse()){
       if(!flags[r.category]||next.has(r.key)||next.size>=3)continue;
-      next.set(r.key,{tone:tone==='auto'?(r.vfd?'variador':'suave'):tone,rate:r.rate});
+      next.set(r.key,{tone:r.vfd?driveTone:tone==='auto'?'suave':tone,rate:r.rate});
     }
     for(const id of voices.keys())if(id!=='preview'&&!next.has(id))stop(id,!Array.from(requests.values()).some(r=>r.key===id));
     for(const [id,spec] of next){

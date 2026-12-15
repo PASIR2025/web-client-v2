@@ -79,7 +79,17 @@ window.HmiMotor=(()=>{
         shaft.spin.effect.updateTiming({direction:backwards?'reverse':'normal'});
         shaft.spin.currentTime=320-fraction;
       }
-      shaft.spin.playbackRate=Math.abs(speed);
+      if(shaft.coast)cancelAnimationFrame(shaft.coast);
+      if(speed)shaft.spin.playbackRate=Math.abs(speed);
+      else{
+        const start=performance.now(),initial=shaft.spin.playbackRate;
+        function slow(now){
+          const fraction=Math.max(0,1-(now-start)/850);
+          shaft.spin.playbackRate=initial*fraction;
+          shaft.coast=fraction&&shaft.isConnected?requestAnimationFrame(slow):0;
+        }
+        shaft.coast=requestAnimationFrame(slow);
+      }
       shaft.dataset.speed=String(speed);
     }
     const display=drive?(Math.abs(rate)*(el.driveHz===60?60:50)).toFixed(1)+' Hz':phase==='star'?'Y':phase==='delta'?'Δ':active?(rate>0?'↻ RUN':'↺ RUN'):phase==='fault'?'FAULT':'STOP';

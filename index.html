@@ -3880,11 +3880,11 @@ body.mode-control #editorSelectBtn{display:none!important}
 
 <!-- FASE 1: Vista Ladder integrada como segundo editor -->
 <div id="ladderHost" aria-hidden="true">
-  <iframe id="ladderFrame" title="Editor Ladder" src="ladder_mobile_compact.html?v=25.2"></iframe>
+  <iframe id="ladderFrame" title="Editor Ladder" src="ladder_mobile_compact.html?v=25.3"></iframe>
 </div>
 
 <div id="controlHost" aria-hidden="true">
-  <iframe id="controlFrame" title="Circuito de Control" src="control.html?v=25.12-audio4710"></iframe>
+  <iframe id="controlFrame" title="Circuito de Control" src="control.html?v=25.12-audio4712"></iframe>
 </div>
 
 <!-- Editor HMI V1: diseño y operación de una plantilla de arranque/parada -->
@@ -3920,7 +3920,7 @@ body.mode-control #editorSelectBtn{display:none!important}
 <div class="hmi-connection-badge offline" id="hmiConnectionBadge"><span></span> Simulación detenida</div>
 </div>
 <div id="hmiTools" hidden>
-<strong>Área de trabajo · HMI 4.7.11</strong>
+<strong>Área de trabajo · HMI 4.7.12</strong>
 <label style="grid-template-columns:auto 1fr;align-items:center;padding:8px 0;cursor:pointer"><input type="checkbox" autocomplete="off" style="width:20px;height:20px;accent-color:#0aa688" id="hmiSound"> Sonido · Control y HMI</label>
 <label>Perfil de sonido<select id="hmiSoundMode"></select></label>
 <label>Tema de todos los editores<select id="hmiTheme"></select></label>
@@ -4056,6 +4056,8 @@ body.mode-control #editorSelectBtn{display:none!important}
 <button aria-label="Abrir ajustes del elemento" class="hmi-float-settings-btn" id="hmiOpenSettingsBtn" type="button">⚙ Ajustes</button>
 <button aria-label="Eliminar elemento seleccionado" class="hmi-float-delete-btn" id="hmiQuickDeleteBtn" type="button">🗑 Eliminar</button>
 <div class="hmi-zoom-controls hmi-fit-screen-control" id="hmiZoomControls" aria-label="Ajustar HMI a la pantalla">
+<button type="button" id="hmiUndo" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled>↶</button>
+<button type="button" id="hmiRedo" title="Rehacer (Ctrl+Y)" aria-label="Rehacer" disabled>↷</button>
 <button type="button" data-hmi-zoom="fit" aria-label="Ajustar HMI a la pantalla" title="Ajustar HMI a la pantalla">⛶ Ajustar</button>
 </div>
 <div class="hmi-canvas-stage" id="hmiCanvasStage">
@@ -17162,124 +17164,8 @@ html body #topbar #btnPdfActive::after{
     forceControl:forceControl
   };
 
-  function ensureRecoveryModal(){
-    var old=document.getElementById('simuplcControlRecoveryModal');
-    if(old)return old;
-
-    var overlay=document.createElement('div');
-    overlay.id='simuplcControlRecoveryModal';
-    overlay.style.cssText=
-      'position:fixed;inset:0;z-index:2147483600;display:none;align-items:center;justify-content:center;'+
-      'padding:16px;background:rgba(15,23,42,.58);backdrop-filter:blur(4px)';
-
-    var card=document.createElement('div');
-    card.style.cssText=
-      'width:min(430px,94vw);padding:22px;border:1px solid #cbd5e1;border-radius:20px;'+
-      'background:linear-gradient(180deg,#fff,#f8fafc);box-shadow:0 24px 70px rgba(15,23,42,.38);'+
-      'font-family:Arial,Helvetica,sans-serif;text-align:center';
-
-    var icon=document.createElement('div');
-    icon.textContent='↩️';
-    icon.style.cssText=
-      'width:58px;height:58px;margin:0 auto 10px;display:grid;place-items:center;'+
-      'border-radius:16px;background:#e0f2fe;font-size:30px';
-
-    var title=document.createElement('h3');
-    title.textContent='Recuperar trabajo anterior';
-    title.style.cssText='margin:4px 0 8px;color:#0f2748;font-size:20px';
-
-    var msg=document.createElement('p');
-    msg.textContent='Se encontró un circuito de CONTROL de la sesión anterior. ¿Deseas continuar donde lo dejaste?';
-    msg.style.cssText='margin:0 0 18px;color:#64748b;font-size:13px;line-height:1.45';
-
-    var actions=document.createElement('div');
-    actions.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:10px';
-
-    var cancel=document.createElement('button');
-    cancel.type='button';
-    cancel.id='simuplcControlRecoveryCancel';
-    cancel.textContent='CANCELAR';
-    cancel.style.cssText=
-      'height:42px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#475569;'+
-      'font-weight:900;cursor:pointer';
-
-    var recover=document.createElement('button');
-    recover.type='button';
-    recover.id='simuplcControlRecoveryRecover';
-    recover.textContent='RECUPERAR';
-    recover.style.cssText=
-      'height:42px;border:1px solid #15803d;border-radius:10px;background:#16a34a;color:#fff;'+
-      'font-weight:900;cursor:pointer';
-
-    actions.append(cancel,recover);
-    card.append(icon,title,msg,actions);
-    overlay.appendChild(card);
-    document.body.appendChild(overlay);
-    return overlay;
-  }
-
-  var recoveryPromptShown=false;
-
-  async function showControlRecoveryIfNeeded(){
-    if(recoveryPromptShown)return;
-    if(!hasControlRecovery())return;
-
-    recoveryPromptShown=true;
-    forceControl();
-
-    var modal=ensureRecoveryModal();
-    modal.style.display='flex';
-
-    var btnRecover=document.getElementById('simuplcControlRecoveryRecover');
-    var btnCancel=document.getElementById('simuplcControlRecoveryCancel');
-
-    function close(){
-      modal.style.display='none';
-    }
-
-    btnRecover.onclick=async function(){
-      btnRecover.disabled=true;
-      btnCancel.disabled=true;
-      try{
-        await recoverControl();
-      }finally{
-        close();
-        forceControl();
-      }
-    };
-
-    btnCancel.onclick=async function(){
-      btnRecover.disabled=true;
-      btnCancel.disabled=true;
-      try{
-        await discardControl();
-      }finally{
-        close();
-        forceControl();
-      }
-    };
-  }
-
-  function waitForControlApi(attempt){
-    attempt=attempt||0;
-    var api=controlApi();
-    if(api && typeof api.hasStartupRecovery==='function'){
-      showControlRecoveryIfNeeded();
-      return;
-    }
-    if(attempt<60)setTimeout(function(){waitForControlApi(attempt+1);},100);
-  }
-
-  function init(){
-    forceControl();
-    var frame=controlFrame();
-    if(frame){
-      frame.addEventListener('load',function(){
-        setTimeout(function(){waitForControlApi(0);},60);
-      });
-    }
-    setTimeout(function(){waitForControlApi(0);},120);
-  }
+  // recovery-manager waits for the embedded editor and offers a single decision.
+  function init(){forceControl();}
 
   if(document.readyState==='loading'){
     document.addEventListener('DOMContentLoaded',init,{once:true});
@@ -18684,25 +18570,25 @@ body.mode-hmi #hmiHost{top:0!important}
 @media(max-width:900px){#hmiCanvas .hmi-analog-screen strong{font-size:clamp(18px,7vw,34px)}.hmi-analog-range{height:30px}}
 </style>
 <style>
-@media(min-width:561px){
-  body.mode-hmi:not(.full-mode) #hmiHost #hmiZoomControls{left:calc(50% - 155px)!important}
+@media(min-width:741px){
+  body.mode-hmi:not(.full-mode) #hmiHost #hmiZoomControls{left:calc(50% - 195px)!important}
 }
-@media(max-width:560px){
+@media(max-width:740px){
   body.mode-hmi:not(.full-mode) #hmiHost #hmiZoomControls{bottom:calc(65px + env(safe-area-inset-bottom,0px))!important}
 }
 #hmiHost #probeFields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:end;gap:8px}
 #hmiHost #probeFields :is(select,input,label){min-width:0;width:100%;margin:0}
 #hmiHost #probeStatus{grid-column:1/-1;font-size:12px;line-height:1.35;color:inherit}
 </style>
-<script src="./assets/js/hmi-processes-v435.js?v=4711"></script>
-<script src="./assets/js/machine-audio.js?v=4711"></script>
-<script src="./assets/js/hmi-hoses.js?v=4711"></script>
-<script src="./assets/js/hmi-air.js?v=4711"></script>
+<script src="./assets/js/hmi-processes-v435.js?v=4712"></script>
+<script src="./assets/js/machine-audio.js?v=4712"></script>
+<script src="./assets/js/hmi-hoses.js?v=4712"></script>
+<script src="./assets/js/hmi-air.js?v=4712"></script>
 <script src="./assets/js/hmi-network-v440.js"></script>
 <link rel="stylesheet" href="./assets/css/hmi-conveyor-v460.css">
 <script src="./assets/js/hmi-liquid-v467.js?v=4613"></script>
 <script src="./assets/js/hmi-gear-v467.js"></script>
-<script src="./assets/js/hmi-motor-v462.js?v=4711"></script>
+<script src="./assets/js/hmi-motor-v462.js?v=4712"></script>
 <style>
 #hmiHost #hmiCanvas .hmi-object[data-type$="motor"]{background:none!important;box-shadow:none!important;border:none!important;overflow:visible!important;padding:0!important}
 #hmiHost :is(#tankVolume,#motorGear,#pumpHydraulics)[hidden]{display:none!important}
@@ -18734,7 +18620,7 @@ body.mode-hmi #hmiHost{top:0!important}
 #hmiHost #pipeTools[hidden],#hmiHost #pipeTools button[hidden]{display:none!important}
 #pipeTools button{border:0;border-radius:7px;background:#dcf6ff;color:#123245;padding:7px;cursor:pointer}
 </style>
-<script src="./assets/js/hmi-editor.js?v=4711"></script>
+<script src="./assets/js/hmi-editor.js?v=4712"></script>
 <script id="simuplc-hmi-v1-script">
 (function(){
   'use strict';
@@ -19137,7 +19023,7 @@ body.mode-hmi #hmiHost{top:0!important}
   function normalizeProject(data){
     const base=(data&&data.type==='simuplc-hmi-v1')?clone(data):motorTemplate();
     useDimensions(base.canvas);
-    base.type='simuplc-hmi-v1';base.version=34;base.zoom=clamp(base.zoom||1,.45,200);base.source=base.source==='control'?'control':(base.source==='ladder'?'ladder':'fbd');base.uiCollapsed=!!base.uiCollapsed;base.mode=base.mode==='operate'?'operate':'design';base.template=base.template||'motor-start-stop';base.canvas={...base.canvas,width:CANVAS_W,height:CANVAS_H};base.elements=Array.isArray(base.elements)?migrateVessels(base.elements):[];return base;
+    base.type='simuplc-hmi-v1';base.version=34;base.zoom=clamp(base.zoom||1,.45,200);base.source=base.source==='control'?'control':(base.source==='ladder'?'ladder':'fbd');base.uiCollapsed=!!base.uiCollapsed;base.mode='design';base.template=base.template||'motor-start-stop';base.canvas={...base.canvas,width:CANVAS_W,height:CANVAS_H};base.elements=Array.isArray(base.elements)?migrateVessels(base.elements):[];return base;
   }
   // Keep the process viewport in canvas coordinates, also when transferring a
   // combined project between displays of different sizes.
@@ -19162,7 +19048,54 @@ body.mode-hmi #hmiHost{top:0!important}
     fitCanvas();
     v.scrollTo(focus.x*canvasScale()-v.clientWidth/2,focus.y*canvasScale()-v.clientHeight/2);
   }
-  function persist(){try{const snapshot=surfaceSnapshot()||{};snapshot.elements=Array.isArray(snapshot.elements)?snapshot.elements.filter(function(el){return !(el&&el.type==='box'&&el.autoGenerated);}).map(function(el){if(el&&el.type==='box'){el.hidden=false;el.activeConveyorId='';}return el;}):[];localStorage.setItem(STORAGE_KEY,JSON.stringify(snapshot));}catch(e){}}
+  // Keep the history local to one design. Pan, zoom and runtime frames are transient.
+  let historyOwner,historyIndex=-1,restoring=false;
+  const designs=[];
+  function historyButtons(){
+    document.getElementById('hmiUndo').disabled=historyIndex<1;
+    document.getElementById('hmiRedo').disabled=historyIndex>=designs.length-1;
+  }
+  function remember(snapshot){
+    if(restoring||project.mode!=='design')return;
+    if(historyOwner!==project){
+      historyOwner=project;designs.length=0;historyIndex=-1;
+    }
+    const design={...snapshot,canvas:{...snapshot.canvas}};
+    delete design.canvas.focus;delete design.zoom;delete design.uiCollapsed;
+    const json=JSON.stringify(design);
+    if(designs[historyIndex]===json)return;
+    designs.splice(historyIndex+1);designs.push(json);
+    if(designs.length>40)designs.shift();
+    historyIndex=designs.length-1;historyButtons();
+  }
+  function travel(step){
+    if(project.mode!=='design'||hmiProjectLocked()||!designs[historyIndex+step])return;
+    restoring=true;
+    try{
+      const zoom=project.zoom,x=dom.viewport.scrollLeft,y=dom.viewport.scrollTop;
+      cancelPlacement();drag=null;selectedId=null;touchEditor.close();
+      project=JSON.parse(designs[historyIndex+=step]);historyOwner=project;
+      project.zoom=zoom;useDimensions(project.canvas);
+      renderCanvas();renderMode();dom.viewport.scrollTo(x,y);historyButtons();persist();
+    }finally{restoring=false;}
+  }
+  function bindHistory(){
+    remember(surfaceSnapshot());
+    document.getElementById('hmiUndo').onclick=()=>travel(-1);
+    document.getElementById('hmiRedo').onclick=()=>travel(1);
+    window.addEventListener('keydown',ev=>{
+      if(!document.body.classList.contains('mode-hmi')||project.mode!=='design'||ev.isComposing||
+         ev.target.closest?.('input,textarea,select,[contenteditable=true],[role=dialog]')||
+         document.querySelector('dialog[open],[aria-modal=true]:not([hidden])')?.getClientRects().length)return;
+      const key=ev.key.toLowerCase(),command=ev.ctrlKey||ev.metaKey;
+      if(key==='delete'&&!command){
+        if(!hmiProjectLocked()&&!HmiAir.removeSelected()&&!HmiNetwork.removeSelected())deleteSelectedHmiElement();
+      }else if(command&&(key==='z'||key==='y'))travel(key==='y'||ev.shiftKey?1:-1);
+      else return;
+      ev.preventDefault();ev.stopImmediatePropagation();
+    },true);
+  }
+  function persist(){if(project.mode!=='design')return;try{const snapshot=surfaceSnapshot()||{};snapshot.elements=Array.isArray(snapshot.elements)?snapshot.elements.filter(function(el){return !(el&&el.type==='box'&&el.autoGenerated);}).map(function(el){if(el&&el.type==='box'){el.hidden=false;el.activeConveyorId='';}return el;}):[];remember(snapshot);localStorage.setItem(STORAGE_KEY,JSON.stringify(snapshot));}catch(e){}}
   function externalIo(){return window.SimuPLCExternalIO||null;}
   function externalConnected(){const io=externalIo();return !!(io&&io.isConnected&&io.isConnected());}
   function controlHmiApi(){try{const h=window.SimuPLCControlHost;return h&&h.hmi?h.hmi:null;}catch(_){return null;}}
@@ -21004,7 +20937,7 @@ body.mode-hmi #hmiHost{top:0!important}
     dom.apply.addEventListener('click',function(){stopAllSimulations();applyTemplate(dom.template.value);});if(dom.stop)dom.stop.addEventListener('click',pauseSimulation);
     if(dom.toggleUiBtn)dom.toggleUiBtn.addEventListener('click',toggleUiCollapsed);if(dom.floatToggleUiBtn)dom.floatToggleUiBtn.addEventListener('click',toggleUiCollapsed);
     dom.navLadder.addEventListener('click',function(){document.getElementById('modeLadderBtn').click();});dom.navFbd.addEventListener('click',function(){document.getElementById('modeFBDBtn').click();});if(dom.navControl)dom.navControl.addEventListener('click',function(){document.getElementById('modeControlBtn').click();});dom.navHmi.addEventListener('click',function(){});
-    if(dom.palette)dom.palette.classList.remove('open');
+    dom.palette.classList.toggle('open',innerWidth>900);
     dom.libraryToggle.addEventListener('click',function(){dom.palette.classList.toggle('open');});dom.paletteClose.addEventListener('click',function(){dom.palette.classList.remove('open');});dom.propertiesClose.addEventListener('click',()=>touchEditor.close());
     document.querySelectorAll('[data-hmi-add]').forEach(function(b){b.addEventListener('click',function(){if(project.mode!=='design'){stopAllSimulations();project.mode='design';renderMode();}prepareObject(b.dataset.hmiAdd);if(innerWidth<=900)dom.palette.classList.remove('open');});});
     document.getElementById('hmiPinned').addEventListener('change',function(){
@@ -21054,7 +20987,7 @@ body.mode-hmi #hmiHost{top:0!important}
     window.addEventListener('pointerup',function(ev){if(!drag||drag.pointerId!==ev.pointerId)return;if(ev.target&&dom.canvas.contains(ev.target))return;onCanvasPointerEnd(ev);},{passive:false});
     window.addEventListener('pointercancel',function(ev){if(!drag||drag.pointerId!==ev.pointerId)return;onCanvasPointerEnd(ev);},{passive:false});
     dom.canvas.addEventListener('dragstart',function(ev){if(project.mode==='design'&&ev.target&&ev.target.closest&&ev.target.closest('.hmi-object'))ev.preventDefault();});
-    window.addEventListener('resize',function(){if(dom.palette)dom.palette.classList.remove('open');fitCanvas();});window.addEventListener('message',onMessage);
+    window.addEventListener('resize',function(){if(dom.palette&&innerWidth<=900)dom.palette.classList.remove('open');fitCanvas();});window.addEventListener('message',onMessage);
     const globalStop=document.getElementById('stop');if(globalStop)globalStop.addEventListener('click',function(){if(!stopAllGuard)stopAllSimulations();},true);
     const settingsBtn=document.getElementById('hmiOpenSettingsBtn');if(settingsBtn)settingsBtn.addEventListener('click',function(){if(selectedId)dom.host.classList.add('hmi-settings-open');});
     dom.canvas.addEventListener('pointerdown',function(ev){if(project.mode==='design'&&!ev.target.closest('.hmi-resize-handle'))dom.host.classList.remove('hmi-settings-open');},true);
@@ -21176,7 +21109,7 @@ body.mode-hmi #hmiHost{top:0!important}
         try{dom.viewport.releasePointerCapture(ev.pointerId);}catch(e){}
         if(!moved&&ev.type==='pointerup'){
           if(pendingPart)placeObject(ev);
-          else clearCanvasSelectionWithoutRefit();
+          else {dom.palette.classList.remove('open');clearCanvasSelectionWithoutRefit();}
         }
       }
       dom.viewport.classList.remove('hmi-viewport-panning','hmi-touch-panning');
@@ -21189,10 +21122,10 @@ body.mode-hmi #hmiHost{top:0!important}
   function init(){
     Object.assign(dom,{host:document.getElementById('hmiHost'),shell:document.querySelector('#hmiHost .hmi-app-shell'),canvas:document.getElementById('hmiCanvas'),stage:document.getElementById('hmiCanvasStage'),viewport:document.getElementById('hmiViewport'),palette:document.getElementById('hmiPalette'),designBtn:document.getElementById('hmiDesignModeBtn'),operateBtn:document.getElementById('hmiOperateModeBtn'),source:document.getElementById('hmiProgramSource'),template:document.getElementById('hmiTemplateSelect'),apply:document.getElementById('hmiApplyTemplateBtn'),start:document.getElementById('hmiStartBtn'),stop:document.getElementById('hmiStopBtn'),badge:document.getElementById('hmiConnectionBadge'),navLadder:document.getElementById('hmiNavLadderBtn'),navFbd:document.getElementById('hmiNavFbdBtn'),navControl:document.getElementById('hmiNavControlBtn'),navHmi:document.getElementById('hmiNavHmiBtn'),libraryToggle:document.getElementById('hmiLibraryToggleBtn'),paletteClose:document.getElementById('hmiPaletteCloseBtn'),propertiesClose:document.getElementById('hmiPropertiesCloseBtn'),noSelection:document.getElementById('hmiNoSelection'),propForm:document.getElementById('hmiPropertyForm'),propLabel:document.getElementById('hmiPropLabel'),propLabelX:document.getElementById('hmiPropLabelX'),propLabelY:document.getElementById('hmiPropLabelY'),propLabelRotation:document.getElementById('hmiPropLabelRotation'),propShowStateText:document.getElementById('hmiPropShowStateText'),propTag:document.getElementById('hmiPropTag'),propTag2:document.getElementById('hmiPropTag2'),propTag3:document.getElementById('hmiPropTag3'),propTag4:document.getElementById('hmiPropTag4'),propTag2Wrap:document.getElementById('hmiPropTag2Wrap'),propTag3Wrap:document.getElementById('hmiPropTag3Wrap'),propTag4Wrap:document.getElementById('hmiPropTag4Wrap'),pushOptions:document.getElementById('hmiPushbuttonOptions'),selectorOptions:document.getElementById('hmiSelectorOptions'),propSelectorType:document.getElementById('hmiPropSelectorType'),propSelectorPosition:document.getElementById('hmiPropSelectorPosition'),tankOptions:document.getElementById('hmiTankOptions'),doorOptions:document.getElementById('hmiDoorOptions'),propDoorMode:document.getElementById('hmiPropDoorMode'),propDoorUpperContact:document.getElementById('hmiPropDoorUpperContact'),propDoorLowerContact:document.getElementById('hmiPropDoorLowerContact'),analogOptions:document.getElementById('hmiAnalogOptions'),propAnalogMode:document.getElementById('hmiPropAnalogMode'),propAnalogMin:document.getElementById('hmiPropAnalogMin'),propAnalogMax:document.getElementById('hmiPropAnalogMax'),propAnalogValue:document.getElementById('hmiPropAnalogValue'),propAnalogUnit:document.getElementById('hmiPropAnalogUnit'),propAnalogDecimals:document.getElementById('hmiPropAnalogDecimals'),propAnalogResponse:document.getElementById('hmiPropAnalogResponse'),propAnalogCommandScale:document.getElementById('hmiPropAnalogCommandScale'),propAnalogCommandMin:document.getElementById('hmiPropAnalogCommandMin'),propAnalogCommandMax:document.getElementById('hmiPropAnalogCommandMax'),propAnalogCommandUnit:document.getElementById('hmiPropAnalogCommandUnit'),propAnalogCommandCustom:document.getElementById('hmiPropAnalogCommandCustom'),propAnalogCommandUnitWrap:document.getElementById('hmiPropAnalogCommandUnitWrap'),propAnalogEffectiveScale:document.getElementById('hmiPropAnalogEffectiveScale'),propAnalogCommandMaxWrap:document.getElementById('hmiPropAnalogCommandMaxWrap'),motionOptions:document.getElementById('hmiMotionOptions'),conveyorFlowOptions:document.getElementById('hmiConveyorFlowOptions'),cylinderSensorOptions:document.getElementById('hmiCylinderSensorOptions'),propMotionSpeed:document.getElementById('hmiPropMotionSpeed'),propDirectionWrap:document.getElementById('hmiPropDirectionWrap'),propDirection:document.getElementById('hmiPropDirection'),propPositionWrap:document.getElementById('hmiPropPositionWrap'),propPosition:document.getElementById('hmiPropPosition'),propSpawnAtEntry:document.getElementById('hmiPropSpawnAtEntry'),propDisappearAtExit:document.getElementById('hmiPropDisappearAtExit'),propRetractSensorPos:document.getElementById('hmiPropRetractSensorPos'),propExtendSensorPos:document.getElementById('hmiPropExtendSensorPos'),propRetractSensorSignal:document.getElementById('hmiPropRetractSensorSignal'),propExtendSensorSignal:document.getElementById('hmiPropExtendSensorSignal'),propConveyorSensor1Signal:document.getElementById('hmiPropConveyorSensor1Signal'),propConveyorSensor2Signal:document.getElementById('hmiPropConveyorSensor2Signal'),propConveyorSensor3Signal:document.getElementById('hmiPropConveyorSensor3Signal'),propTankMode:document.getElementById('hmiPropTankMode'),propTankLevel:document.getElementById('hmiPropTankLevel'),propLowThreshold:document.getElementById('hmiPropLowThreshold'),propHighThreshold:document.getElementById('hmiPropHighThreshold'),propFillSpeed:document.getElementById('hmiPropFillSpeed'),propDrainSpeed:document.getElementById('hmiPropDrainSpeed'),propLowContactType:document.getElementById('hmiPropLowContactType'),propHighContactType:document.getElementById('hmiPropHighContactType'),propColorWrap:document.getElementById('hmiPropColorWrap'),propButtonActionWrap:document.getElementById('hmiPropButtonActionWrap'),propContactType:document.getElementById('hmiPropContactType'),propButtonAction:document.getElementById('hmiPropButtonAction'),propX:document.getElementById('hmiPropX'),propY:document.getElementById('hmiPropY'),propW:document.getElementById('hmiPropW'),propH:document.getElementById('hmiPropH'),propSizePreset:document.getElementById('hmiPropSizePreset'),propColor:document.getElementById('hmiPropColor'),propInvert:document.getElementById('hmiPropInvert'),deleteSelected:document.getElementById('hmiDeleteSelectedBtn'),quickDelete:document.getElementById('hmiQuickDeleteBtn'),duplicate:document.getElementById('hmiDuplicateBtn'),toggleUiBtn:document.getElementById('hmiToggleUiBtn'),floatToggleUiBtn:document.getElementById('hmiFloatToggleUiBtn')});
     dom.liveTags={I1:document.getElementById('hmiLiveI1'),I2:document.getElementById('hmiLiveI2'),I3:document.getElementById('hmiLiveI3'),I4:document.getElementById('hmiLiveI4'),I5:document.getElementById('hmiLiveI5'),Q1:document.getElementById('hmiLiveQ1'),Q2:document.getElementById('hmiLiveQ2'),Q3:document.getElementById('hmiLiveQ3')};dom.liveAnalogTags={AI1:document.getElementById('hmiLiveAI1'),AI2:document.getElementById('hmiLiveAI2'),PID1:document.getElementById('hmiLivePID1'),PWM1:document.getElementById('hmiLivePWM1'),AO1:document.getElementById('hmiLiveAO1')};
-    if(!dom.canvas)return;let saved=null;try{saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');}catch(e){}project=normalizeProject(saved);simulationRunning=false;simulationPaused=false;hardStopped=true;bind();renderCanvas();renderMode();refreshHmiPlanUi();requestRuntime(true);
+    if(!dom.canvas)return;let saved=null;try{saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');}catch(e){}const hadDraft=!!saved?.elements?.length;project=normalizeProject(saved||blankTemplate());project.uiCollapsed=false;simulationRunning=false;simulationPaused=false;hardStopped=true;bind();renderCanvas();renderMode();bindHistory();refreshHmiPlanUi();requestRuntime(true);
     window.startAllSimulations=startAllSimulations;window.stopAllSimulations=stopAllSimulations;
     function refreshExternalState(){const io=externalIo();if(io&&io.getState){const ext=io.getState();if(ext&&ext.ready){if(project.source!=='control'){Object.keys(ext.inputs||{}).forEach(function(tag){if(project.source==='ladder')ladderPost('setInput',{tag:tag,value:!!ext.inputs[tag]});else setFbdInput(tag,!!ext.inputs[tag]);});Object.keys(ext.analogInputs||{}).forEach(function(tag){if(project.source==='ladder')ladderPost('setAnalogInput',{tag:tag,value:Number(ext.analogInputs[tag])});else setFbdAnalogInput(tag,Number(ext.analogInputs[tag]));});}}}updateRuntimeUi();}
-    window.SimuPLCHMI={getProject:surfaceSnapshot,discardStartupRecovery:function(){stopAllSimulations();try{localStorage.removeItem(STORAGE_KEY);}catch(_){}project=normalizeProject(blankTemplate());project.mode='design';selectedId=null;persist();renderCanvas();renderMode();refreshHmiPlanUi();return true;},loadProject:function(data){
+    window.SimuPLCHMI={getProject:surfaceSnapshot,hasStartupRecovery:()=>hadDraft,discardStartupRecovery:function(){stopAllSimulations();try{localStorage.removeItem(STORAGE_KEY);}catch(_){}project=normalizeProject(blankTemplate());project.mode='design';selectedId=null;persist();renderCanvas();renderMode();refreshHmiPlanUi();return true;},loadProject:function(data){
       // Old projects may have no HMI. Never inherit a previous screen or the demo.
       if(!data || (Array.isArray(data) && !data.length) ||
          (!data.type && !Object.keys(data).length) ||
@@ -23512,7 +23445,7 @@ html body.mode-ladder:not(.modular-external-editor){
 <!-- SIMUPLC FBD AI INPUT SIGNAL SELECTOR V2: selector informativo 0-3.3V / 0-5V / 0-10V / 0-20mA / 4-20mA; RAW y escalado sin cambios -->
 
 <!-- ===== SimuPLC V19: sistema unificado de guardado FBD/Ladder/CONTROL/HMI ===== -->
-<script src="./assets/js/core/unified-project-manager-v19.js?v=25.1"></script>
+<script src="./assets/js/core/unified-project-manager-v19.js?v=25.2"></script>
 <script src="./assets/js/core/pdf-composer-v25.js?v=25.4"></script>
 <script id="simuplc-cajetin-history-back-v1">
 (function(){
@@ -23738,8 +23671,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script src="./assets/js/fbd/fbd-groups.js"></script>
 <link rel="stylesheet" href="./assets/css/edit-tools.css">
 <script src="./assets/js/shared/edit-history.js"></script>
-<link rel="stylesheet" href="./assets/css/hmi-design.css?v=4711">
+<link rel="stylesheet" href="./assets/css/hmi-design.css?v=4712">
 <script src="./assets/js/hmi-design.js?v=412b"></script>
-<style>#hmiPlanBadge::after{content:' · 4.7.11'}</style>
+<style>#hmiPlanBadge::after{content:' · 4.7.12'}</style>
 </body>
 </html>

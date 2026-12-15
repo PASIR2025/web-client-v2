@@ -386,47 +386,50 @@
     recoveryPromptShown = true;
     const state = readRecoveryState();
     const envelope = readAutosave();
-    if (!state || !state.pending || !envelope || !envelope.project) return false;
-
-    const projectSchema = schema();
-    try {
-      const canonical = projectSchema && typeof projectSchema.migrate === 'function' ? projectSchema.migrate(envelope.project) : envelope.project;
-      if (projectSchema && typeof projectSchema.validate === 'function') {
-        const validation = projectSchema.validate(canonical, { strict: true });
-        if (!validation.ok) throw new Error(validation.errors.join(' '));
-      }
-      if (isProjectEmpty(canonical)) {
-        state.pending = false;
-        writeRecoveryState(state);
-        return false;
-      }
-      const dateText = envelope.savedAt ? new Date(envelope.savedAt).toLocaleString() : 'recientemente';
-      const restore = await modal().confirm(
-        'Se encontró trabajo sin guardar de ' + dateText + '.\n\n¿Deseas recuperarlo ahora?',
-        'Recuperar trabajo'
-      );
-      if (restore) {
-        await createBackup('antes-de-recuperar-autoguardado');
-        await restoreProject(canonical, { reason: 'recuperado-al-iniciar', pending: true });
-        toast('Trabajo recuperado correctamente');
-        return true;
-      }
-      state.pending = false;
-      state.discardedAt = new Date().toISOString();
-      writeRecoveryState(state);
-      toast('Recuperación descartada');
-      return false;
-    } catch (error) {
-      state.pending = false;
-      state.invalidAt = new Date().toISOString();
-      state.invalidReason = String(error && error.message || error);
-      writeRecoveryState(state);
-      await modal().alert(
-        'La copia de recuperación está dañada o no es compatible y no se cargará.\n\nDetalle: ' + state.invalidReason,
-        'Recuperación no disponible'
-      );
-      return false;
+    const session=global.SimuPLCStartupSession;
+    if(session&&document.getElementById('controlFrame')){
+      const until=Date.now()+API_WAIT_MS;
+      while(!session.controlApi()?.hasStartupRecovery&&Date.now()<until)
+        await new Promise(resolve=>setTimeout(resolve,80));
     }
+    const control=session?.hasControlRecovery();
+    const hmi=!!global.SimuPLCHMI?.hasStartupRecovery?.();
+    let canonical=null;
+    if(state?.pending&&envelope?.project){
+      try{
+        const codec=schema();
+        const data=codec?.migrate?codec.migrate(envelope.project):envelope.project;
+        const validation=codec?.validate?.(data,{strict:true});
+        if(validation&&!validation.ok)throw new Error(validation.errors.join(' '));
+        if(!isProjectEmpty(data))canonical=data;
+        else {state.pending=false;writeRecoveryState(state);}
+      }catch(error){
+        state.invalidReason=String(error);state.pending=false;writeRecoveryState(state);
+        await modal().alert('No se pudo leer la copia de FBD y Ladder. '+error.message,'Recuperación');
+      }
+    }
+    if(!canonical&&!control&&!hmi)return false;
+    const names=[canonical&&'FBD y Ladder',control&&'Control',hmi&&'HMI'].filter(Boolean);
+    const restore=await modal().confirm(
+      '¿Recuperar el trabajo sin guardar de '+names.join(', ')+'? Se abrirá con la simulación detenida. Si cancelas, se descartarán los borradores.',
+      'Recuperar trabajo');
+    if(!restore){
+      await session?.discardAll();
+      state.pending=false;state.discardedAt=new Date().toISOString();writeRecoveryState(state);
+      toast('Recuperación descartada');return false;
+    }
+    // HMI has already hydrated its design, with Play disabled.
+    const failed=[];
+    if(control&&!await session.recoverControl())failed.push('Control');
+    if(canonical){
+      try{
+        await createBackup('antes-de-recuperar-autoguardado');
+        await restoreProject(canonical,{reason:'recuperado-al-iniciar',pending:true});
+      }catch(error){failed.push('FBD y Ladder');console.warn(error);}
+    }
+    if(failed.length)await modal().alert('No se pudo recuperar '+failed.join(', '),'Recuperación parcial');
+    else toast('Trabajo recuperado · simulación detenida');
+    return !failed.length;
   }
 
   function validateImportText(text) {
@@ -491,8 +494,8 @@
       try {
         await waitForEditors();
         ready = true;
-        bindActivity();
         await maybeOfferRecovery();
+        bindActivity();
         if (!readAutosave()) await captureProject('estado-inicial', { force: true, pending: false });
         else {
           const existing = readAutosave();

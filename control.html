@@ -4084,19 +4084,30 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     </svg>`;
     cfg.style.left=rotor.style.left;cfg.style.top=rotor.style.top;st.appendChild(cfg);}n.appendChild(st);(p.transformer3p?transformer3pTerms(e,p):(p.terms||[])).forEach(t=>n.appendChild(renderTerm(e,t)));}
 
+  const rotorMotion=new Map();
   let motorVisualClock={raf:0,last:0,angle:new Map()};
-  function stopMotorVisualLoop(){if(motorVisualClock.raf){cancelAnimationFrame(motorVisualClock.raf);motorVisualClock.raf=0;}motorVisualClock.last=0;}
+  function stopMotorVisualLoop(){rotorMotion.clear();if(motorVisualClock.raf){cancelAnimationFrame(motorVisualClock.raf);motorVisualClock.raf=0;}motorVisualClock.last=0;}
   function motorVisualFrame(ts){
     motorVisualClock.raf=0;if(state.mode!=='simulate'){motorVisualClock.last=0;return;}
-    const rotors=d.paper?d.paper.querySelectorAll('.device.motor-device.motor-running .motor-rotor'):[];
+    const rotors=d.paper?d.paper.querySelectorAll('.device.motor-device .motor-rotor'):[];
     if(!rotors.length){motorVisualClock.last=0;return;}
     const now=Number(ts)||performance.now(),dt=Math.min(.1,Math.max(0,(now-(motorVisualClock.last||now))/1000));motorVisualClock.last=now;
     const speed=window.__simuplcEditorPrefs?.motorAnimation;
     const degreesPerHz=speed==='slow'?12:speed==='fast'?28:20;
     const byId=new Map(state.elements.map(e=>[String(e.id),e]));
+    let moving=false;
     rotors.forEach(rotor=>{
       const id=String(rotor.dataset.motorId||rotor.closest('.device')?.dataset.id||''),e=byId.get(id);if(!e)return;
-      const hz=Math.max(0,Number(e.motorVisualHz??e.motorFrequency)||0),dir=e.motorDirection==='left'?-1:1;let a=Number(motorVisualClock.angle.get(id))||0;
+      let hz=Math.max(0,Number(e.motorVisualHz??e.motorFrequency)||0),dir=e.motorDirection==='left'?-1:1;
+      if(e.motorRunning)rotorMotion.set(id,{hz,dir,ts:now});
+      else{
+        const prev=rotorMotion.get(id);
+        if(!prev)return;
+        hz=prev.hz*Math.max(0,1-(now-prev.ts)/850);dir=prev.dir;
+        if(!hz)rotorMotion.delete(id);
+      }
+      moving=moving||e.motorRunning||hz>0;
+      let a=Number(motorVisualClock.angle.get(id))||0;
       // Only repaint the wake when the simulated speed changes.
       const level=Math.min(60,Math.round(hz));
       if(rotor.dataset.trail!==String(level)){
@@ -4108,7 +4119,8 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
       const visualHz=hz<=60?hz:60+24*(hz-60)/(hz-36);
       a=(a+dir*dt*visualHz*degreesPerHz)%360;motorVisualClock.angle.set(id,a);rotor.style.transform='translate3d(-50%,-50%,0) rotate('+a.toFixed(3)+'deg)';
     });
-    motorVisualClock.raf=requestAnimationFrame(motorVisualFrame);
+    if(moving)motorVisualClock.raf=requestAnimationFrame(motorVisualFrame);
+    else motorVisualClock.last=0;
   }
   function ensureMotorVisualLoop(){
     if(state.mode!=='simulate'||motorVisualClock.raf)return;
@@ -8129,7 +8141,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     var a=api();if(!a||typeof a.hasStartupRecovery!=='function'){if(attempt<120)setTimeout(function(){check(attempt+1);},100);return;}
     var has=false;try{has=!!a.hasStartupRecovery();}catch(_){}if(!has)return;
     setTimeout(function(){
-      if(parentRecoveryVisible())return;
+      if(parent!==window&&parent.SimuPLCStartupSession)return;
+      if(parentRecoveryVisible()||!a.hasStartupRecovery())return;
       var modal=makeModal();modal.style.display='flex';
       var rec=document.getElementById('simuplcFallbackRecover'),can=document.getElementById('simuplcFallbackCancel');
       rec.onclick=function(){rec.disabled=can.disabled=true;try{if(a.recoverStartupRecovery)a.recoverStartupRecovery();}finally{modal.style.display='none';}};

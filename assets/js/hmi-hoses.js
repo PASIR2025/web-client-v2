@@ -4,7 +4,7 @@ window.HmiHoses=(()=>{
   const cyl=e=>['cylinder','cylinder-v'].includes(e.type);
   const valve=e=>e.type==='solenoid';
   const inline={'air-flow':'Regulador unidireccional','air-check':'Antirretorno','air-quick':'Escape rápido','air-and':'Simultaneidad AND','air-or':'Selectora OR'};
-  const ports=e=>e.type==='air-muffler'?['P']:inline[e.type]?(['air-and','air-or'].includes(e.type)?['P','X','OUT']:e.type==='air-quick'?['P','OUT','R']:['P','OUT']):cyl(e)?(e.single?['A']:['A','B']):valve(e)?(e.ways==='32'?['P','A','R']:['P','A','B','R','S']):
+  const ports=e=>e.type==='air-muffler'?['P']:inline[e.type]?(['air-and','air-or'].includes(e.type)?['P','X','OUT']:e.type==='air-quick'?['P','OUT','R']:['P','OUT']):cyl(e)?(e.single?['A']:['A','B']):valve(e)?(e.ways==='32'?['P','A','R']:e.ways==='42'?['P','A','B','R']:['P','A','B','R','S']):
     ({'air-tank':['OUT'],'air-frl':['P','OUT'],'air-gauge':['P']})[e.type]||[];
   function initial(elements){
     const edges=[];
@@ -66,7 +66,7 @@ window.HmiHoses=(()=>{
       if(e.ways==='32')join(key(e,'A'),key(e,r.forward?'P':'R'));
       else{
         join(key(e,'P'),key(e,r.forward?'A':'B'));
-        join(key(e,r.forward?'B':'A'),key(e,r.forward?'S':'R'));
+        join(key(e,r.forward?'B':'A'),key(e,r.forward&&e.ways!=='42'?'S':'R'));
       }
     }
     for(const e of result.keys()){

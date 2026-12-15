@@ -43,7 +43,7 @@ MachineAudio.motor('hmi',{id:'alias',tag:'M1'},.6,true);
 MachineAudio.motor('hmi',{id:'pump'},1,false,'pump');
 await new Promise(done=>setTimeout(done,10));
 assert.equal(loops.length,2);
-assert.deepEqual(requests,['./docs/audio/motor-variador.mp3','./docs/audio/motor-suave.mp3']);
+assert.deepEqual(requests,['./docs/audio/motor-agudo.mp3','./docs/audio/motor-suave.mp3']);
 const previous=loops[0].output.gain.events;
 const incoming=loops[1].output.gain.events;
 assert.ok(previous.at(-2)[0]<incoming.at(-2)[0]);

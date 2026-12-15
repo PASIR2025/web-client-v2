@@ -428,5 +428,5 @@ window.HmiNetwork = (() => {
       if(tee&&tee.branches[0]===item)colorFlow(tee.strokes,read?summary?.[path.side]||0:0,path.side==='drain'&&summary?.dry);
     }
   }
-  return {migrate,edit,save,routes,flow,draw,position,animate,bind};
+  return {removeSelected(){if(!editing||!selected||!allowed())return false;finish(true);return true;},migrate,edit,save,routes,flow,draw,position,animate,bind};
 })();

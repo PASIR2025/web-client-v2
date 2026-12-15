@@ -100,7 +100,14 @@ window.HmiAir=(()=>{
       <path d="M100 33V80" stroke="#c1d9e9"/>
       ${[0,1].map(i=>`<g data-coil="${i}" transform="translate(${i*161} 0)"><rect y="28" width="39" height="57" rx="4" fill="#243442" stroke="#617683" stroke-width="2"/>
       <rect x="9" y="35" width="21" height="6" rx="2" fill="#637582"/><text x="19" y="67" font-size="17" text-anchor="middle" fill="white">${i?(e.spring?'≋':'B'):'A'}</text></g>`).join('')}
-      <g stroke="#eef9ff" fill="none" stroke-width="3"><path data-route="A" d="M63 73V41m-6 7 6-7 6 7M85 41V73m-6-7 6 7 6-7"/><path data-route="B" d="M111 73l31-32m-10 1 10-1-1 10M142 73l-31-32m1 10-1-10 10 1"/></g>`
+      <g stroke="#eef9ff" fill="none" stroke-width="2.6" stroke-linejoin="round">
+        <path data-route="A" d="${three(e)?'M62 73V41m-5 7 5-7 5 7M85 73V59m-6 0h12':
+          e.ways==='42'?'M61 73V41m-5 7 5-7 5 7M86 41V73m-5-7 5 7 5-7':
+          'M74 73L60 41m-2 9 2-9 8 5M87 41V73m-5-7 5 7 5-7M56 73V62m-5 0h10'}"/>
+        <path data-route="B" d="${three(e)?'M115 41V73m-5-7 5 7 5-7M140 73V59m-6 0h12':
+          e.ways==='42'?'M114 73L140 41m-9 3 9-3-1 9M114 41L140 73m-9-3 9 3-1-9':
+          'M126 73L140 41m2 9-2-9-8 5M113 41V73m-5-7 5 7 5-7M144 73V62m-5 0h10'}"/>
+      </g>`
     };
     if(accessories[e.type]){
       const symbol={'air-and':'AND','air-or':'OR','air-check':'▷│','air-quick':'→ R','air-flow':e.reverseFlow?'← %':'% →'}[e.type];
@@ -114,12 +121,10 @@ window.HmiAir=(()=>{
         <rect x="40" y="15" width="120" height="51" rx="8" fill="#132c40"/>
         <text x="100" y="52" text-anchor="middle" font-size="31" font-weight="800" stroke="none" fill="#75e4ff">${symbol}</text></g>`;
     }
-    if(valve(e)&&three(e)){
-      shapes.solenoid=shapes.solenoid
-        .replace('M127 24V0H143V24','')
-        .replace('<rect x="131" y="91" width="16" height="15"/>','')
-        .replace('M85 41V73m-6-7 6 7 6-7','M85 73V58m-7 0h14')
-        .replace('M111 73l31-32m-10 1 10-1-1 10M142 73l-31-32m1 10-1-10 10 1','M115 41V73m-6-7 6 7 6-7M140 73V58m-7 0h14');
+    if(valve(e)&&(three(e)||e.ways==='42')){
+      shapes.solenoid=shapes.solenoid.replace('<rect x="131" y="91" width="16" height="15"/>','');
+      if(three(e))shapes.solenoid=shapes.solenoid.replace('M127 24V0H143V24','');
+      else shapes.solenoid=shapes.solenoid.replace('M90 91V120H110V91','M56 91V120H74V91').replace('x="53" y="91"','x="127" y="91"');
     }
     return `<svg class="air-shape" viewBox="0 0 200 120" preserveAspectRatio="none"><defs>
     <linearGradient id="${id}" x2="0" y2="1"><stop stop-color="#708799"/><stop offset=".24" stop-color="white"/><stop offset=".58" stop-color="#a7bdcb"/><stop offset=".86" stop-color="#415565"/><stop offset="1" stop-color="#9fb7c9"/></linearGradient>
@@ -174,7 +179,7 @@ window.HmiAir=(()=>{
     },true);
     const style=document.createElement('style');
     style.textContent=`
-      #hmiHost #hmiPlanBadge::after{content:' · 4.7.11'}
+      #hmiHost #hmiPlanBadge::after{content:' · 4.7.12'}
       #hmiHost #hmiCanvas .air-single .retract-cmd{display:none!important}
       #hmiHost #hmiCanvas .air-single .hmi-cylinder-barrel i:before{
         content:"";position:absolute;right:0;top:20%;height:60%;
@@ -183,12 +188,12 @@ window.HmiAir=(()=>{
     `;
     document.head.append(style);
     const version=field('hmiTools')?.querySelector('strong');
-    if(version)version.textContent=version.textContent.replace('4.7.0','4.7.11');
+    if(version)version.textContent=version.textContent.replace('4.7.0','4.7.12');
     const name=dom.host.querySelector('[data-hmi-add="solenoid"] span');
     if(name)name.textContent='Electroválvula 3/2 · 5/2';
     panel.querySelector('strong').insertAdjacentHTML('afterend',`
       <label>Efecto del cilindro<select id="airEffect"><option value="double">Doble efecto · A y B</option><option value="single">Simple efecto · retorno por muelle</option></select></label>
-      <label>Distribuidor<select id="airWays"><option value="52">5/2 · doble efecto</option><option value="32">3/2 · simple efecto</option></select></label>
+      <label>Distribuidor<select id="airWays"><option value="52">5/2 · doble efecto</option><option value="42">4/2 · escape común</option><option value="32">3/2 · simple efecto</option></select></label>
       <label>Posición inicial<select id="airRest"><option value="nc">Normalmente cerrada</option><option value="no">Normalmente abierta</option></select></label>`);
     field('airSpring').parentElement.firstChild.nodeValue='Accionamiento ';
     panel.querySelector('.hmi-property-help').textContent='Conecta → a P. Toca cada par de pines por separado. Para derivar, toca un pin y luego la manguera. R y S son escapes.';
@@ -238,7 +243,7 @@ window.HmiAir=(()=>{
     for(const end of ['a','b'])action('Mover '+(end==='a'?'1':'2'),l=>{
       reroute={edge:l.edge,end};start(l.edge[end==='a'?'b':'a']);
     });
-    action('Eliminar',l=>{net.edges.splice(net.edges.indexOf(l.edge),1);commit();});
+    action('Eliminar',removeSelected);
     action('Listo',clear);
     dom.host.addEventListener('pointerdown',ev=>{
       if(!editable()||header.contains(ev.target)||notice.contains(ev.target))return;
@@ -318,6 +323,12 @@ window.HmiAir=(()=>{
     else HmiHoses.connect(net,pending,id);
     commit();
   }
+  function removeSelected(){
+    if(!chosen||!editable())return false;
+    const index=net.edges.indexOf(chosen.edge);
+    if(index<0)return false;
+    net.edges.splice(index,1);commit();return true;
+  }
   function commit(){
     for(const p of pins){
       if(cylinder(p.e)&&net.edges.some(e=>e.a===p.id||e.b===p.id))p.e.airFrom='@hoses';
@@ -389,7 +400,7 @@ window.HmiAir=(()=>{
     if(!kind(e)){field('hmiPropMotionSpeed').closest('label').firstChild.nodeValue='Velocidad del movimiento ';return;}
     for(const [id,show,value] of [
       ['airEffect',cylinder(e),single(e)?'single':'double'],
-      ['airWays',valve(e),three(e)?'32':'52'],
+      ['airWays',valve(e),three(e)?'32':e?.ways==='42'?'42':'52'],
       ['airRest',valve(e)&&three(e),e.normallyOpen?'no':'nc']]){
       field(id).parentElement.hidden=!show;
       field(id).value=value;
@@ -453,6 +464,11 @@ window.HmiAir=(()=>{
         node.title=({A:'2 · A',B:'4 · B',P:'1 · Alimentación',R:'3 · Escape',S:'5 · Escape'})[name]||(name==='OUT'?'Salida de aire':name==='P'?'Alimentación de aire':'Cámara '+name);
         node.style.left=x+'%';node.style.top=y+'%';
         node.disabled=!editable();
+        if(cylinder(e)||valve(e)){
+          const coupling=document.createElement('i');
+          coupling.className='air-fitting'+(y===0?' upper':'');
+          node.append(coupling);
+        }
         parent.append(node);pins.push({e,name,out,node,id:HmiHoses.key(e,name)});
       }
       if(cylinder(e)){
@@ -466,7 +482,9 @@ window.HmiAir=(()=>{
         port('A',false,15,87,body);if(!single(e))port('B',false,46,87,body);
       }else{
         n.classList.add('air-device');
-        if(valve(e)){port('P',false,50,65);port('A',true,32.5,0);port('R',false,30,57);if(!three(e)){port('B',true,67.5,0);port('S',false,70,57);}}
+        if(valve(e)){const common=e.ways==='42';
+          port('P',false,common?32.5:50,65);port('A',true,32.5,0);port('R',false,common?67.5:30,57);
+          if(!three(e)){port('B',true,67.5,0);if(!common)port('S',false,70,57);}}
         if(accessories[e.type]){
           const logic=HmiHoses.ports(e).includes('X');
           port('P',false,0,logic?13:25);port('OUT',true,100,25);
@@ -594,7 +612,7 @@ window.HmiAir=(()=>{
         if(read){
           const debug=canvas.dataset.airView==='debug';
           read.hidden=!debug&&!r.fault&&!['air-tank','air-gauge'].includes(p.e.type);
-          read.textContent=valve(p.e)?(three(p.e)?'3/2':'5/2')+' · '+r.status:r.bar+' bar';
+          read.textContent=valve(p.e)?(three(p.e)?'3/2':p.e.ways==='42'?'4/2':'5/2')+' · '+r.status:r.bar+' bar';
           if(p.e.type==='air-muffler'){
             read.textContent=r.connected?'CONECTADO':'Conectar a R / S';
             read.style.color=r.connected?'#79ffbf':'#ffca80';
@@ -614,5 +632,5 @@ window.HmiAir=(()=>{
       if(output.textContent!==infoTarget.dataset.pressure)output.textContent=infoTarget.dataset.pressure;
     }
   }
-  return {devices,solve,markup,bind,draw,edit,position,paint};
+  return {removeSelected,devices,solve,markup,bind,draw,edit,position,paint};
 })();

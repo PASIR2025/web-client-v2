@@ -30,7 +30,7 @@ window.createHmiEditor = ({dom,selected,project,locked,state,metadata}) => {
   const active=()=>project()?.mode==='design' && selected();
   function open(){
     if(!active())return;
-    dom.palette.classList.remove('open');
+    if(innerWidth<=900)dom.palette.classList.remove('open');
     host.classList.add('hmi-settings-open');
     bar.hidden=true;
     sync();

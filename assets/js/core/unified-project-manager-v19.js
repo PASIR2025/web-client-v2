@@ -159,6 +159,7 @@
 
   function hmiFrame(){return document.getElementById('simuplcModularEditorFrame');}
   function hmiSend(cmd,data,timeout){
+    if(global.SimuPLCHMI&&cmd==='setProject')return Promise.resolve({ok:global.SimuPLCHMI.loadProject(data)});
     timeout=timeout||1000;
     return new Promise(function(resolve){
       var frame=hmiFrame(),target=frame&&frame.contentWindow;
@@ -172,6 +173,7 @@
     });
   }
   async function getHmi(){
+    if(global.SimuPLCHMI)return clone(global.SimuPLCHMI.getProject());
     var frame=hmiFrame(),src=frame&&String(frame.getAttribute('src')||'');
     if(!frame||src.indexOf('hmi.html')<0)return undefined;
     var res=await hmiSend('getProject',null,650);
@@ -553,6 +555,7 @@
 
       /* V24: Nuevo proyecto borra HMI en memoria y su autosave. */
       try{localStorage.removeItem('simuplc_hmi_project_v1');}catch(_){}
+      if(global.SimuPLCHMI)return global.SimuPLCHMI.discardStartupRecovery();
       if(!frame)return true;
 
       var r=await hmiSend('clear',null,1800);
@@ -679,7 +682,7 @@
     }else{
       var label=newEditorLabel(mode);
       if(newConfirmTitle)newConfirmTitle.textContent=(mode==='hmi'?'¿Crear una pantalla HMI nueva?':'¿Crear un circuito nuevo en '+label+'?');
-      if(newConfirmDesc)newConfirmDesc.textContent=(mode==='hmi'?'Se limpiará únicamente HMI. FBD, Ladder y CONTROL permanecerán intactos.':'Se limpiará únicamente '+label+'. Los demás editores permanecerán intactos.');
+      if(newConfirmDesc)newConfirmDesc.textContent=(mode==='hmi'?'Se limpiará únicamente HMI. FBD, Ladder y CONTROL permanecerán intactos.':'Se limpiarán '+label+' y la pantalla HMI. Los otros circuitos se conservarán.');
     }
     refreshNewSaveState(kind,mode);
   }
@@ -689,6 +692,7 @@
     if(kind==='project'){
       ok=await resetWholeProject();
       if(ok!==false){
+        await global.SimuPLCRecovery?.acknowledge('nuevo-proyecto');
         clearCurrent();
         closeNew();
         toast('Proyecto nuevo listo · todos los editores están vacíos');
@@ -697,6 +701,8 @@
       throw new Error('No se pudieron limpiar todos los editores.');
     }
     ok=await resetEditorOnly(mode);
+    if(ok!==false&&mode!=='hmi')ok=await resetEditorOnly('hmi');
+    if(ok!==false)await global.SimuPLCRecovery?.saveNow('nuevo-circuito',{force:true,pending:true,allowSuspended:true});
     if(ok!==false){
       closeNew();
       toast(mode==='hmi'?'Nueva pantalla HMI lista':'Nuevo circuito '+newEditorLabel(mode)+' listo');
@@ -838,7 +844,7 @@
     if(newNameInput)newNameInput.value='';
     if(newNameWrap)newNameWrap.hidden=true;
     if(newCircuitTitle)newCircuitTitle.textContent=newCircuitName(pendingNewEditor);
-    if(newCircuitDesc)newCircuitDesc.textContent=pendingNewEditor==='hmi'?'Limpia únicamente la pantalla HMI actual. FBD, Ladder y CONTROL no cambian.':'Limpia únicamente '+newEditorLabel(pendingNewEditor)+'. Los demás editores no cambian.';
+    if(newCircuitDesc)newCircuitDesc.textContent=pendingNewEditor==='hmi'?'Limpia únicamente la pantalla HMI actual. FBD, Ladder y CONTROL no cambian.':'Limpia '+newEditorLabel(pendingNewEditor)+' y la pantalla HMI. Los otros circuitos no cambian.';
     showNewChoice();
     newModal.classList.add('show');
     newModal.setAttribute('aria-hidden','false');
