@@ -124,5 +124,59 @@ window.HmiHoses=(()=>{
     }
     result.hoses=states;
   }
-  return {key,cyl,ports,initial,network,connect,solve};
+  // Keep the editable vertices separate from the rendered bend radius.
+  function simplify(points){
+    const out=[];
+    for(const p of points){
+      while(out.length){
+        const b=out.at(-1),a=out.at(-2);
+        if(Math.hypot(p[0]-b[0],p[1]-b[1])<.01){out.pop();continue;}
+        if(!a||![0,1].some(k=>Math.abs(a[k]-b[k])<.02&&Math.abs(p[k]-b[k])<.02))break;
+        out.pop();
+      }
+      out.push(p);
+    }
+    return out;
+  }
+  function rounded(points){
+    const trim=(a,b,r)=>a.map((v,i)=>v+(b[i]-v)*r);
+    let d='M'+points[0];
+    for(let i=1;i<points.length-1;i++){
+      const a=points[i-1],b=points[i],c=points[i+1];
+      const len=p=>Math.hypot(p[0]-b[0],p[1]-b[1]);
+      const u=len(a),v=len(c),r=Math.min(30,u/2,v/2);
+      if(r)d+=' L'+trim(b,a,r/u)+' Q'+b+' '+trim(b,c,r/v);
+      else d+=' L'+b;
+    }
+    return d+' L'+points.at(-1);
+  }
+  function slide(pts,i,axis,value,others,tolerance){
+    let target=value,best=tolerance;
+    function consider(v){
+      const delta=Math.abs(value-v);
+      if(delta<best){target=v;best=delta;}
+    }
+    consider(pts[0][axis]);consider(pts.at(-1)[axis]);
+    for(const [j,p] of pts.entries())if(j!==i&&j!==i+1)consider(p[axis]);
+    for(const path of others){
+      for(let j=1;j<path.length;j++){
+        if(Math.abs(path[j][axis]-path[j-1][axis])<.1)consider(path[j][axis]);
+      }
+    }
+    const next=pts.map(p=>p.slice());
+    next[i][axis]=next[i+1][axis]=target;
+    if(!i)next.unshift(pts[0]);
+    if(i===pts.length-2)next.push(pts.at(-1));
+    return simplify(next).slice(1,-1);
+  }
+  function controller(elements,net,id){
+    const seen=new Set([id+':P']);
+    for(const k of seen)for(const e of net.edges){
+      if(k===e.a)seen.add(e.b);
+      if(k===e.b)seen.add(e.a);
+    }
+    const sources=elements.filter(e=>seen.has(e.id+':OUT'));
+    return sources.length===1?sources[0]:null;
+  }
+  return {controller,slide,rounded,simplify,key,cyl,ports,initial,network,connect,solve};
 })();

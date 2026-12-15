@@ -1,5 +1,5 @@
-// WebClient PC · HMI 4.7.3
-const CACHE_NAME = 'simuplc-web-hmi-4.7.3';
+// WebClient PC · HMI 4.7.4
+const CACHE_NAME = 'simuplc-web-hmi-4.7.4';
 const CONTROL_SHELL = [
   "./",
   "./index.html",

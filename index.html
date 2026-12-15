@@ -3920,7 +3920,7 @@ body.mode-control #editorSelectBtn{display:none!important}
 <div class="hmi-connection-badge offline" id="hmiConnectionBadge"><span></span> Simulación detenida</div>
 </div>
 <div id="hmiTools" hidden>
-<strong>Área de trabajo · HMI 4.7.3</strong>
+<strong>Área de trabajo · HMI 4.7.4</strong>
 <form id="hmiSurface">
 <label>Modalidad<select id="hmiSurfaceMode">
 <option value="screen">Pantalla HMI</option><option value="process">Procesos · área extensible</option>
@@ -19580,7 +19580,10 @@ body.mode-hmi #hmiHost{top:0!important}
     project.elements.filter(e=>e.type==='cylinder'||e.type==='cylinder-v').forEach(function(el){
       const {extend,retract}=el.airFrom?pneumatics.get(el):{extend:resolveAnyTag(el.tag,state),retract:resolveAnyTag(el.tag2,state)};
       const previous=clamp(Number(el.position)||0,0,100);let next=previous;
-      const motionSpeed=clamp(Number(el.speed)||72,5,300);
+      const supply=pneumatics.get(el)?.bar;
+      // Approximate supervised exercise: rated cylinder travel speed at 6 bar.
+      const factor=el.airFrom&&supply&&!(el.single&&retract)?clamp(supply/6,.08,1.5):1;
+      const motionSpeed=clamp(Number(el.speed)||72,5,300)*factor;
       if(extend&&!retract)next=clamp(previous+motionSpeed*dt,0,100);else if(retract&&!extend)next=clamp(previous-motionSpeed*dt,0,100);
       if(Math.abs(next-previous)>.001){el.position=next;changed=true;}
       const retractPoint=clamp(Number(el.retractSensorPos)||12,0,45),extendPoint=clamp(Number(el.extendSensorPos)||88,55,100);
@@ -23628,6 +23631,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script src="./assets/js/shared/edit-history.js"></script>
 <link rel="stylesheet" href="./assets/css/hmi-design.css?v=473">
 <script src="./assets/js/hmi-design.js?v=412b"></script>
-<style>#hmiPlanBadge::after{content:' · 4.7.3'}</style>
+<style>#hmiPlanBadge::after{content:' · 4.7.4'}</style>
 </body>
 </html>

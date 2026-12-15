@@ -406,3 +406,12 @@
 #hmiHost #hmiCanvas .hmi-cylinder.air-linked:not(.vertical) .hmi-cylinder-assembly{position:absolute;top:7%}
 #hmiHost #hmiCanvas .hmi-cylinder.air-linked .hmi-object-label{position:absolute!important;bottom:10%;left:24%;right:auto}
 #hmiHost #hmiCanvas .hmi-object :is(.air-caption,.hmi-cylinder-assembly){pointer-events:none!important}
+#hmiHost #hmiCanvas .air-lines [data-tee] *{pointer-events:none}
+#hmiHost #hmiCanvas .air-lines [data-tee]>circle:first-child{pointer-events:all}
+#hmiHost .air-adjust:not([hidden]){position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:9999999;display:flex;align-items:center;gap:14px;width:min(340px,90vw);padding:14px;background:#10263b;color:white;border:1px solid #4b788f;border-radius:14px;box-shadow:0 6px 22px #0006}
+#hmiHost .air-adjust label{flex:1;font:600 14px system-ui}
+#hmiHost .air-adjust input{width:100%;accent-color:#22dac1}
+#hmiHost .air-adjust output{color:#69e9ff}
+#hmiHost .air-adjust button{background:#067765;border:0;border-radius:8px;color:white;padding:12px}
+#hmiHost #hmiCanvas[data-air-view=clean] .air-device:not(.air-alert) .air-caption,#hmiHost #hmiCanvas[data-air-view=clean] .hmi-cylinder .hmi-object-label{display:none!important}
+#hmiHost #hmiCanvas[data-air-view=debug] .hmi-cylinder .hmi-cylinder-state{display:block!important}

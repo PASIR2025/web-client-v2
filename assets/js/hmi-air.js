@@ -111,9 +111,32 @@ window.HmiAir=(()=>{
     notice.className='air-hint';notice.hidden=true;notice.onclick=clear;
     dom.host.append(notice);
     const panel=field('airPanel');
+    panel.insertAdjacentHTML('beforeend','<label>Vista neumática<select id="airView"><option value="teach">Didáctica</option><option value="clean">Limpia</option><option value="debug">Diagnóstico</option></select></label>');
+    const control=document.createElement('div');
+    control.className='air-adjust';control.hidden=true;
+    control.innerHTML='<label><span></span> <output></output><input type="range" min="0" max="10" step=".5"></label><button type="button">Listo</button>';
+    dom.host.append(control);
+    control.querySelector('button').onclick=()=>control.hidden=true;
+    dom.host.addEventListener('pointerdown',ev=>{
+      if(control.contains(ev.target))return;
+      control.hidden=true;
+      if(projectOf().mode==='design'||!net)return;
+      const id=ev.target.closest('.hmi-object')?.dataset.id;
+      const device=items().find(e=>e.id===id);
+      if(!device||!Object.hasOwn(devices,device.type))return;
+      ev.preventDefault();ev.stopImmediatePropagation();
+      const source=device.type==='air-gauge'?HmiHoses.controller(items(),net,id):device;
+      const slider=control.querySelector('input'),output=control.querySelector('output');
+      control.hidden=false;
+      control.querySelector('span').textContent=!source?'Conecta el manómetro a una sola fuente o regulador':source.type==='air-frl'?'Regulador FRL':'Depósito de aire';
+      slider.hidden=!source;output.textContent='';
+      if(!source)return;
+      slider.value=pressure(source);output.textContent=slider.value+' bar';
+      slider.oninput=()=>{source.bar=Number(slider.value);output.textContent=slider.value+' bar';};
+    },true);
     const style=document.createElement('style');
     style.textContent=`
-      #hmiHost #hmiPlanBadge::after{content:' · 4.7.3'}
+      #hmiHost #hmiPlanBadge::after{content:' · 4.7.4'}
       #hmiHost #hmiCanvas .air-single .retract-cmd{display:none!important}
       #hmiHost #hmiCanvas .air-single .hmi-cylinder-barrel i:before{
         content:"";position:absolute;right:0;top:20%;height:60%;
@@ -122,7 +145,7 @@ window.HmiAir=(()=>{
     `;
     document.head.append(style);
     const version=field('hmiTools')?.querySelector('strong');
-    if(version)version.textContent=version.textContent.replace('4.7.0','4.7.3');
+    if(version)version.textContent=version.textContent.replace('4.7.0','4.7.4');
     const name=dom.host.querySelector('[data-hmi-add="solenoid"] span');
     if(name)name.textContent='Electroválvula 3/2 · 5/2';
     panel.querySelector('strong').insertAdjacentHTML('afterend',`
@@ -149,6 +172,7 @@ window.HmiAir=(()=>{
       if(f.id==='airWays')e.ways=f.value;
       if(f.id==='airRest')e.normallyOpen=f.value==='no';
       if(f.id==='airSpring')e.spring=f.value==='spring';
+      if(f.id==='airView')projectOf().airView=f.value;
       if(f.id==='airBar')e.bar=Number(f.value);
       save();
     });
@@ -206,12 +230,12 @@ window.HmiAir=(()=>{
       tools.hidden=false;l.group.classList.add('hose-selected');handles(l);
       const pts=l.points.map(p=>p.slice()),i=l.index;
       const axis=Math.abs(pts[i][0]-pts[i+1][0])<Math.abs(pts[i][1]-pts[i+1][1])?0:1;
+      const others=lines.filter(o=>o!==l&&o.points).map(o=>o.points);
+      const tolerance=9*canvas.offsetWidth/canvas.getBoundingClientRect().width;
       drag(ev,xy=>{
-        const next=pts.map(p=>p.slice());
-        next[i][axis]=next[i+1][axis]=xy[axis];
-        if(i===0)next.unshift(pts[0]);
-        if(i===pts.length-2)next.push(pts.at(-1));
-        l.edge.style='manual';l.edge.via=next.slice(1,-1);position();
+        l.edge.via=HmiHoses.slide(pts,i,axis,xy[axis],others,tolerance);
+        l.edge.style=l.edge.style?.endsWith('square')?'manual-square':'manual';
+        position();
       });
     },true);
     window.addEventListener('keydown',ev=>{if(ev.key==='Escape')clear();});
@@ -313,6 +337,7 @@ window.HmiAir=(()=>{
       field(id).parentElement.hidden=!show;
       field(id).value=value;
     }
+    field('airView').value=projectOf().airView||'teach';
     const hasBar=['air-tank','air-frl'].includes(e.type);
     const bar=field('airBar');
     bar.parentElement.hidden=!hasBar;
@@ -349,6 +374,8 @@ window.HmiAir=(()=>{
     }
   }
   function draw(){
+    canvas.dataset.airView=projectOf().airView||'teach';
+    canvas.closest('#hmiHost').querySelector('.air-adjust').hidden=true;
     clear();pins=[];lines=[];
     const elements=items().filter(kind);
     if(!elements.length){net=null;return;}
@@ -386,8 +413,9 @@ window.HmiAir=(()=>{
       lines.push({edge,group,paths});
     }
     for(const t of net.tees){
-      const circle=shape('circle');
-      circle.setAttribute('r',8);circle.dataset.tee=t.id;
+      const circle=shape('g');
+      circle.dataset.tee=t.id;
+      circle.innerHTML='<circle r="19" fill="transparent" stroke="none"/><g class="couplers"></g><circle r="8" fill="#344959" stroke="#101e2b" stroke-width="2"/><circle r="4" fill="#adbdc6" stroke="none"/>';
       if(!editable())circle.style.pointerEvents='none';
     }
     position();
@@ -401,7 +429,7 @@ window.HmiAir=(()=>{
     }
     svg.querySelectorAll('[data-tee]').forEach((n,i)=>{
       const t=net.tees[i];coords.set(t.id,[t.x,t.y]);
-      n.setAttribute('cx',t.x);n.setAttribute('cy',t.y);
+      n.setAttribute('transform','translate('+t.x+' '+t.y+')');
     });
     for(const l of lines){
       const {edge,paths}=l,a=coords.get(edge.a),b=coords.get(edge.b);
@@ -409,13 +437,32 @@ window.HmiAir=(()=>{
       const [x,y]=a,[u,v]=b,dx=u-x,dy=v-y;
       const horizontal=edge.a.endsWith(':OUT')||Math.abs(dx)>Math.abs(dy);
       let via=horizontal?[[(x+u)/2,y],[(x+u)/2,v]]:[[x,(y+v)/2],[u,(y+v)/2]];
-      if(edge.style==='manual')via=edge.via;
+      if(edge.style?.startsWith('manual'))via=edge.via;
       else if(Math.min(Math.abs(dx),Math.abs(dy))<3)via=[];
       else if((!edge.style||edge.style==='auto')&&edge.a.endsWith(':OUT')&&dx<0&&dy>0){
         via=[[x+20,y],[x+20,y+dy*.48],[u-20,y+dy*.48],[u-20,v]];
       }
+      if(!edge.style||edge.style==='auto'){
+        const tee=net.tees.find(t=>edge.b===t.id||edge.a===t.id);
+        if(tee){
+          const ends=net.edges.filter(e=>e!==edge&&(e.a===tee.id||e.b===tee.id)).map(e=>{
+            const from=e.a===tee.id;
+            return (from?e.via?.[0]:e.via?.at(-1))||coords.get(from?e.b:e.a);
+          }).filter(Boolean);
+          if(ends.length===2){
+            const horizontalRun=ends.every(p=>Math.abs(p[1]-tee.y)<1);
+            const verticalRun=ends.every(p=>Math.abs(p[0]-tee.x)<1);
+            const other=edge.a===tee.id?b:a;
+            if(horizontalRun||verticalRun)via=[horizontalRun?[tee.x,other[1]]:[other[0],tee.y]];
+          }
+        }
+      }
       l.points=[a,...via,b];
-      let d='M'+l.points.join(' L');
+      let d=edge.style?.endsWith('square')?'M'+l.points.join(' L'):HmiHoses.rounded(l.points);
+      // Blend small offsets over the long axis instead of making two tiny elbows.
+      if((!edge.style||edge.style==='auto')&&via.length===2&&Math.min(Math.abs(dx),Math.abs(dy))<24&&(!horizontal||dx>=0)){
+        d=horizontal?`M${a} C${x+dx*.52},${y} ${u-dx*.52},${v} ${b}`:`M${a} C${x},${y+dy*.52} ${u},${v-dy*.52} ${b}`;
+      }
       if(edge.style==='curve'){
         d=horizontal?`M${a} C${x+dx*.55},${y} ${u-dx*.55},${v} ${b}`:`M${a} C${x},${y+dy*.55} ${u},${v-dy*.55} ${b}`;
         paths[0].setAttribute('d',d);
@@ -424,6 +471,24 @@ window.HmiAir=(()=>{
       }
       paths.forEach(p=>p.setAttribute('d',d));
       if(chosen===l)handles(l);
+    }
+    for(const node of svg.querySelectorAll('[data-tee]')){
+      const key=node.dataset.tee,angles=[];
+      for(const {edge,points} of lines){
+        if(!points||![edge.a,edge.b].includes(key))continue;
+        const seq=edge.a===key?points:points.slice().reverse(),a=seq[0];
+        const b=seq.find(p=>distance(p,a)>1);
+        if(b)angles.push(Math.round(Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI));
+      }
+      const body=node.querySelector('.couplers');
+      if(body.dataset.directions===angles.join())continue;
+      body.dataset.directions=angles.join();
+      body.innerHTML=angles.map(angle=>`<g transform="rotate(${angle})" stroke="#061928" stroke-width="1.5">
+        <rect x="0" y="-6" width="16" height="12" rx="2" fill="#526879"/>
+        <rect x="9" y="-9" width="9" height="18" rx="2" fill="#a1b4c0"/>
+        <rect x="10" y="-6" width="7" height="4" fill="#f1fcff" stroke="none"/>
+        <rect x="18" y="-8" width="5" height="16" rx="1.5" fill="#169be0"/>
+      </g>`).join('');
     }
   }
   function paint(result,running){
@@ -443,6 +508,8 @@ window.HmiAir=(()=>{
         const read=node.querySelector('[data-air-reading]');
         if(read){
           read.textContent=valve(p.e)?(three(p.e)?'3/2':'5/2')+' · '+r.status:r.bar+' bar';
+          if(canvas.dataset.airView==='debug'&&valve(p.e))read.textContent+=' · A:'+Number(r.a)+' B:'+Number(r.b);
+          node.classList.toggle('air-alert',!!r.fault||!r.bar);
           read.style.color=r.fault||!r.bar?'#ffae75':'#7de4ff';
           node.querySelector('[data-needle]')?.setAttribute('transform','rotate('+(r.bar*26-130)+')');
           node.querySelectorAll('[data-coil]').forEach((coil,i)=>coil.lastElementChild.previousElementSibling.setAttribute('fill',(i?r.b:r.a)?'#51ff9e':'#617683'));
