@@ -3884,7 +3884,7 @@ body.mode-control #editorSelectBtn{display:none!important}
 </div>
 
 <div id="controlHost" aria-hidden="true">
-  <iframe id="controlFrame" title="Circuito de Control" src="control.html?v=25.12-audio478"></iframe>
+  <iframe id="controlFrame" title="Circuito de Control" src="control.html?v=25.12-audio479"></iframe>
 </div>
 
 <!-- Editor HMI V1: diseño y operación de una plantilla de arranque/parada -->
@@ -3920,8 +3920,9 @@ body.mode-control #editorSelectBtn{display:none!important}
 <div class="hmi-connection-badge offline" id="hmiConnectionBadge"><span></span> Simulación detenida</div>
 </div>
 <div id="hmiTools" hidden>
-<strong>Área de trabajo · HMI 4.7.8</strong>
-<label style="grid-template-columns:auto 1fr;align-items:center;padding:8px 0;cursor:pointer"><input type="checkbox" autocomplete="off" style="width:20px;height:20px;accent-color:#0aa688" id="hmiSound"> Sonido de mandos · Control y HMI</label>
+<strong>Área de trabajo · HMI 4.7.9</strong>
+<label style="grid-template-columns:auto 1fr;align-items:center;padding:8px 0;cursor:pointer"><input type="checkbox" autocomplete="off" style="width:20px;height:20px;accent-color:#0aa688" id="hmiSound"> Sonido · Control y HMI</label>
+<label>Perfil de sonido<select id="hmiSoundMode"></select></label>
 <form id="hmiSurface">
 <label>Modalidad<select id="hmiSurfaceMode">
 <option value="screen">Pantalla HMI</option><option value="process">Procesos · área extensible</option>
@@ -18693,14 +18694,14 @@ body.mode-hmi #hmiHost{top:0!important}
 #hmiHost #probeStatus{grid-column:1/-1;font-size:12px;line-height:1.35;color:inherit}
 </style>
 <script src="./assets/js/hmi-processes-v435.js"></script>
-<script src="./assets/js/machine-audio.js?v=478"></script>
-<script src="./assets/js/hmi-hoses.js?v=478"></script>
-<script src="./assets/js/hmi-air.js?v=478"></script>
+<script src="./assets/js/machine-audio.js?v=479"></script>
+<script src="./assets/js/hmi-hoses.js?v=479"></script>
+<script src="./assets/js/hmi-air.js?v=479"></script>
 <script src="./assets/js/hmi-network-v440.js"></script>
 <link rel="stylesheet" href="./assets/css/hmi-conveyor-v460.css">
 <script src="./assets/js/hmi-liquid-v467.js?v=4613"></script>
 <script src="./assets/js/hmi-gear-v467.js"></script>
-<script src="./assets/js/hmi-motor-v462.js?v=478"></script>
+<script src="./assets/js/hmi-motor-v462.js?v=479"></script>
 <style>
 #hmiHost #hmiCanvas .hmi-object[data-type$="motor"]{background:none!important;box-shadow:none!important;border:none!important;overflow:visible!important;padding:0!important}
 #hmiHost :is(#tankVolume,#motorGear,#pumpHydraulics)[hidden]{display:none!important}
@@ -18732,7 +18733,7 @@ body.mode-hmi #hmiHost{top:0!important}
 #hmiHost #pipeTools[hidden],#hmiHost #pipeTools button[hidden]{display:none!important}
 #pipeTools button{border:0;border-radius:7px;background:#dcf6ff;color:#123245;padding:7px;cursor:pointer}
 </style>
-<script src="./assets/js/hmi-editor.js?v=478"></script>
+<script src="./assets/js/hmi-editor.js?v=479"></script>
 <script id="simuplc-hmi-v1-script">
 (function(){
   'use strict';
@@ -19594,6 +19595,7 @@ body.mode-hmi #hmiHost{top:0!important}
       const motionSpeed=baseSpeed*(remaining<6 ? .55+.45*remaining/6 : 1);
       if(extend&&!retract)next=clamp(previous+motionSpeed*dt,0,100);else if(retract&&!extend)next=clamp(previous-motionSpeed*dt,0,100);
       if(Math.abs(next-previous)>.001){el.position=next;changed=true;}
+      if(MachineAudio.enabled)MachineAudio.stroke(el,previous,next,pneumatics.get(el)?.ventGain);
       const retractPoint=clamp(Number(el.retractSensorPos??12),0,45),extendPoint=clamp(Number(el.extendSensorPos)||88,55,100);
       if(el.tag3)setProcessInput(el.tag3,contactSignal(el.retractSensorSignal,next<=retractPoint),false);if(el.tag4)setProcessInput(el.tag4,contactSignal(el.extendSensorSignal,next>=extendPoint),false);
       const travel=(next-previous)/100*(el.type==='cylinder-v'?el.h*.42:el.w*.42);
@@ -19715,7 +19717,7 @@ body.mode-hmi #hmiHost{top:0!important}
     updateRuntimeUi();
   }
   function stopAllSimulations(){
-    if(stopAllGuard)return;stopAllGuard=true;
+    if(stopAllGuard)return;stopAllGuard=true;MachineAudio.reset();
     hardStopped=true;simulationRunning=false;simulationPaused=false;clearSimulationSchedulers();lastProcessTick=0;lastRuntimeRequestAt=0;conveyorSpawnTimes.clear();resetBoxesForDesign();
     try{releaseMomentaryButtons();}catch(e){}
     try{clearAllHmiProcessInputs();}catch(e){}
@@ -20585,10 +20587,10 @@ body.mode-hmi #hmiHost{top:0!important}
     if(!drag||drag.pointerId!==ev.pointerId)return;const d=drag,el=project.elements.find(e=>e.id===d.id);drag=null;
     if(d.kind==='operate-pending'&&el){
       if(el.type==='selector')MachineAudio.click('selector');
-      else if(el.type==='pushbutton'||el.type==='estop')MachineAudio.click('switch');
+      else if(el.type==='pushbutton'||el.type==='estop')MachineAudio.click();
       const interactive=['pushbutton','sensor','photo-sensor','limit-sensor','universal-sensor','estop'].includes(el.type);if(el.type==='selector'){const next=el.selectorType==='3'?((Number(el.selectorPosition)+1)%3):(Number(el.selectorPosition)?0:1);setSelectorPosition(el,next,true);renderCanvas();}else if(interactive){if(el.action==='maintained'){el.latched=!el.latched;setInput(el.tag,valueForButton(el));persist();updateRuntimeUi();}else{setInput(el.tag,inputActiveValue(el));setTimeout(function(){setInput(el.tag,inputRestValue(el));requestRuntime();},140);}scheduleSimulationTimeout(requestRuntime,20);} }
     else if(d.kind==='operate-move'){const n=dom.canvas.querySelector('[data-id="'+d.id+'"]');if(n)n.classList.remove('operation-dragging');if(el&&el.type==='box'){el.homeX=el.x;el.homeY=el.y;}persist();}
-    else if(d.kind==='momentary-hold'){const elapsed=Date.now()-Number(d.startedAt||Date.now());const wait=Math.max(0,180-elapsed);scheduleSimulationTimeout(function(){if(el)setInput(el.tag,inputRestValue(el));const n=dom.canvas.querySelector('[data-id="'+d.id+'"]');if(n)n.classList.remove('pressed');requestRuntime();},wait);}
+    else if(d.kind==='momentary-hold'){MachineAudio.click('release');const elapsed=Date.now()-Number(d.startedAt||Date.now());const wait=Math.max(0,180-elapsed);scheduleSimulationTimeout(function(){if(el)setInput(el.tag,inputRestValue(el));const n=dom.canvas.querySelector('[data-id="'+d.id+'"]');if(n)n.classList.remove('pressed');requestRuntime();},wait);}
     else if(d.kind==='button'){if(el)setInput(el.tag,inputRestValue(el));const n=dom.canvas.querySelector('[data-id="'+d.id+'"]');n&&n.classList.remove('pressed');scheduleSimulationTimeout(requestRuntime,25);}
     else if(d.kind==='button-hold'){
       const n=dom.canvas.querySelector('[data-id="'+d.id+'"]');
@@ -20788,6 +20790,8 @@ body.mode-hmi #hmiHost{top:0!important}
     if(tempo.disabled!==realTime)tempo.disabled=realTime;
     if(realTime&&tempo.value!=='1')tempo.value='1';
     const air=HmiAir.solve(project.elements,tag=>resolveAnyTag(tag,state),runtimeEnabled);
+    const audioActive=MachineAudio.enabled&&runtimeEnabled&&!simulationPaused;
+    if(audioActive)for(const [device,r] of air)if(device.type==='solenoid')MachineAudio.change(device,'valve',r.forward);
     HmiAir.paint(air,runtimeEnabled&&!simulationPaused);
     const water=runtimeEnabled?liquidPlan(state,.01):null;
     HmiNetwork.animate(runtimeEnabled&&!simulationPaused?device=>equipmentRate(device,state):null,water);
@@ -20831,6 +20835,7 @@ body.mode-hmi #hmiHost{top:0!important}
       }
       if(el.type==='valve'||el.type==='analog-valve'){
         const opening=runtimeEnabled?equipmentRate(el,state):0;
+        if(audioActive)MachineAudio.change(el,'valve',opening>0);
         HmiValve.paint(node,opening);
       }
       if(HmiProcesses.vertical(el)){
@@ -23647,8 +23652,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script src="./assets/js/fbd/fbd-groups.js"></script>
 <link rel="stylesheet" href="./assets/css/edit-tools.css">
 <script src="./assets/js/shared/edit-history.js"></script>
-<link rel="stylesheet" href="./assets/css/hmi-design.css?v=478">
+<link rel="stylesheet" href="./assets/css/hmi-design.css?v=479">
 <script src="./assets/js/hmi-design.js?v=412b"></script>
-<style>#hmiPlanBadge::after{content:' · 4.7.8'}</style>
+<style>#hmiPlanBadge::after{content:' · 4.7.9'}</style>
 </body>
 </html>
