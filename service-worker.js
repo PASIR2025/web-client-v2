@@ -1,6 +1,8 @@
-// WebClient PC · HMI 4.7.14
-const CACHE_NAME = 'simuplc-web-hmi-4.7.14';
+// WebClient PC · HMI 4.8.0
+const CACHE_NAME = 'simuplc-web-hmi-4.8.0';
 const CONTROL_SHELL = [
+  "./assets/js/split-view.js",
+  "./assets/css/split-view.css",
   "./docs/audio/motor-continuo.mp3",
   "./docs/audio/motor-potente.mp3",
   "./docs/audio/motor-directo.mp3",
@@ -59,7 +61,7 @@ const CONTROL_SHELL = [
   "./assets/js/hmi-processes-v435.js?v=4713",
   "./assets/js/hmi-mixer.js?v=4713",
   "./assets/js/hmi-network-v440.js?v=4713",
-  "./assets/js/hmi-air.js?v=4714",
+  "./assets/js/hmi-air.js?v=480",
   "./assets/js/machine-audio.js?v=4713",
   "./assets/js/hmi-hoses.js?v=4713",
   "./assets/css/hmi-conveyor-v460.css",

@@ -3919,7 +3919,7 @@ body.mode-control #editorSelectBtn{display:none!important}
 <div class="hmi-connection-badge offline" id="hmiConnectionBadge"><span></span> Simulación detenida</div>
 </div>
 <div id="hmiTools" hidden>
-<strong>Área de trabajo · HMI 4.7.14</strong>
+<strong>Área de trabajo · HMI 4.8.0</strong>
 <label style="grid-template-columns:auto 1fr;align-items:center;padding:8px 0;cursor:pointer"><input type="checkbox" autocomplete="off" style="width:20px;height:20px;accent-color:#0aa688" id="hmiSound"> Sonido · Control y HMI</label>
 <label>Perfil de sonido<select id="hmiSoundMode"></select></label>
 <label>Tema de todos los editores<select id="hmiTheme"></select></label>
@@ -6199,7 +6199,7 @@ console.log("SIMUPASIR listo: biblioteca en menú, guardar/importar JSON con nom
     if (typing) return;
     if (e.key === 'Delete' || e.key === 'Backspace') {
       /* V24.3: este atajo pertenece al editor FBD; no intercepta HMI/Ladder. */
-      if(!document.body || !document.body.classList.contains('mode-fbd')) return;
+      if(document.body?.dataset.splitFocus==='hmi'||!document.body || !document.body.classList.contains('mode-fbd')) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       if(window.FBDGroups?.remove()) return;
@@ -16095,7 +16095,7 @@ body.mode-fbd #wires .wire-hit{
   window.__SIMUPLC_V24_4_FBD_DELETE_KEY__=true;
   window.addEventListener('keydown',function(ev){
     if(ev.key!=='Delete')return;
-    if(!document.body||!document.body.classList.contains('mode-fbd'))return;
+    if(document.body?.dataset.splitFocus==='hmi'||!document.body||!document.body.classList.contains('mode-fbd'))return;
     var target=ev.target||document.activeElement;
     if(target&&(target.matches&&target.matches('input,textarea,select'))||target&&target.isContentEditable)return;
     try{if(typeof simulation!=='undefined'&&simulation)return;}catch(_){ }
@@ -16299,7 +16299,7 @@ body.mode-fbd #wires .wire-hit{
   window.__SIMUPLC_CONTROL_TOUCH_COORDINATE_FIX_V25_11__=true;
 
   function normalizeControlViewport(){
-    if(!document.body || !document.body.classList.contains('mode-control')) return;
+    if(!document.body || document.body.hasAttribute('data-split') || !document.body.classList.contains('mode-control')) return;
     var host=document.getElementById('controlHost');
     var frame=document.getElementById('controlFrame');
     if(!host || !frame) return;
@@ -18584,7 +18584,7 @@ body.mode-hmi #hmiHost{top:0!important}
 <script src="./assets/js/hmi-processes-v435.js?v=4713"></script>
 <script src="./assets/js/machine-audio.js?v=4713"></script>
 <script src="./assets/js/hmi-hoses.js?v=4713"></script>
-<script src="./assets/js/hmi-air.js?v=4714"></script>
+<script src="./assets/js/hmi-air.js?v=480"></script>
 <script src="./assets/js/hmi-mixer.js?v=4713"></script>
 <script src="./assets/js/hmi-network-v440.js?v=4713"></script>
 <link rel="stylesheet" href="./assets/css/hmi-conveyor-v460.css">
@@ -19083,7 +19083,7 @@ body.mode-hmi #hmiHost{top:0!important}
     document.getElementById('hmiUndo').onclick=()=>travel(-1);
     document.getElementById('hmiRedo').onclick=()=>travel(1);
     window.addEventListener('keydown',ev=>{
-      if(!document.body.classList.contains('mode-hmi')||project.mode!=='design'||ev.isComposing||
+      if((document.body.dataset.split ? document.body.dataset.splitFocus!=='hmi' : !document.body.classList.contains('mode-hmi'))||project.mode!=='design'||ev.isComposing||
          ev.target.closest?.('input,textarea,select,[contenteditable=true],[role=dialog]')||
          document.querySelector('dialog[open],[aria-modal=true]:not([hidden])')?.getClientRects().length)return;
       const key=ev.key.toLowerCase(),command=ev.ctrlKey||ev.metaKey;
@@ -19191,7 +19191,7 @@ body.mode-hmi #hmiHost{top:0!important}
     try{(nodes||[]).forEach(function(n){if(!n||n.type!=='analog_input'||cleanTag(n.name)!==tag)return;found=true;try{window.SimuPLCFBDAnalog&&window.SimuPLCFBDAnalog.ensureDefaults&&window.SimuPLCFBDAnalog.ensureDefaults(n);}catch(_){}const eMin=Number(n.engMin),eMax=Number(n.engMax),rMin=Number(n.rawMin),rMax=Number(n.rawMax);const engMin=Number.isFinite(eMin)?eMin:0,engMax=Number.isFinite(eMax)&&eMax!==engMin?eMax:100,rawMin=Number.isFinite(rMin)?rMin:0,rawMax=Number.isFinite(rMax)&&rMax!==rawMin?rMax:4095;const ratio=clamp((value-engMin)/(engMax-engMin),0,1);n.rawValue=rawMin+ratio*(rawMax-rawMin);n.analogValue=value;n.value=value;try{window.SimuPLCFBDAnalog&&window.SimuPLCFBDAnalog.refreshNode&&window.SimuPLCFBDAnalog.refreshNode(n);}catch(_){} });if(found&&typeof scanLogic==='function')scanLogic();}catch(e){}
     return found;
   }
-  function startFbd(){try{if(!simulation)document.getElementById('simulate').click();return true;}catch(e){return false;}}
+  function startFbd(){try{if(document.body.hasAttribute('data-split'))return window.SimuPLCFBDSimulation.start();if(!simulation)document.getElementById('simulate').click();return true;}catch(e){return false;}}
   function stopFbd(){try{if(simulation)document.getElementById('stop').click();return true;}catch(e){return false;}}
   function ladderPost(action,payload){try{const fr=document.getElementById('ladderFrame');fr&&fr.contentWindow&&fr.contentWindow.postMessage({type:'SIMUPLC_HMI_BRIDGE',action:action,payload:payload||{}},'*');}catch(e){}}
   function dispatchSimulatorInput(tag,value){
@@ -19661,6 +19661,7 @@ body.mode-hmi #hmiHost{top:0!important}
     updateRuntimeUi();
   }
   function stopAllSimulations(){
+    if(document.body.hasAttribute('data-split')&&window.SimuPLCFBDSimulation?.isRunning())window.SimuPLCFBDSimulation.stop({silent:true});
     if(stopAllGuard)return;stopAllGuard=true;MachineAudio.clear('hmi');MachineAudio.reset();
     hardStopped=true;simulationRunning=false;simulationPaused=false;clearSimulationSchedulers();lastProcessTick=0;lastRuntimeRequestAt=0;conveyorSpawnTimes.clear();resetBoxesForDesign();
     try{releaseMomentaryButtons();}catch(e){}
@@ -21062,7 +21063,7 @@ body.mode-hmi #hmiHost{top:0!important}
       dom.viewport.scrollBy(rect.left+point.x*canvasScale()-x,rect.top+point.y*canvasScale()-y);
       persist();
     }
-    dom.viewport.addEventListener('wheel',function(ev){if(!document.body.classList.contains('mode-hmi'))return;ev.preventDefault();setUserZoom(currentZoom()*(ev.deltaY<0?1.1:.9),ev.clientX,ev.clientY);},{passive:false});
+    dom.viewport.addEventListener('wheel',function(ev){if(!document.body.classList.contains('mode-hmi')&&!document.body.dataset.split)return;ev.preventDefault();setUserZoom(currentZoom()*(ev.deltaY<0?1.1:.9),ev.clientX,ev.clientY);},{passive:false});
     document.querySelectorAll('[data-hmi-zoom]').forEach(function(b){b.addEventListener('click',function(){const a=b.dataset.hmiZoom;if(a==='content'){frameContent();return;}if(a==='fit'){changeZoom(1);persist();fitCanvas();dom.viewport.scrollTo(0,0);return;}setUserZoom(currentZoom()*(a==='in'?1.15:.87));});});
     document.getElementById('hmiCancelPlacement').onclick=cancelPlacement;
     document.addEventListener('keydown',ev=>{if(ev.key==='Escape')cancelPlacement();});
@@ -21683,9 +21684,9 @@ body.mode-hmi #hmiHost{top:0!important}
     api.__linkV2Wrapped=true;
     var old=api.onEditorModeChanged;
     api.onEditorModeChanged=function(mode){
-      if(mode==='fbd'||mode==='ladder'||mode==='control')saveLast(mode);
+      if(!document.body.hasAttribute('data-split')&&(mode==='fbd'||mode==='ladder'||mode==='control'))saveLast(mode);
       try{if(typeof old==='function')old.apply(this,arguments);}catch(e){}
-      if(mode==='hmi')setTimeout(function(){setHmiSource(readLast());},0);
+      if(mode==='hmi'&&!document.body.hasAttribute('data-split'))setTimeout(function(){setHmiSource(readLast());},0);
     };
   }
   function init(){
@@ -23699,6 +23700,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script src="./assets/js/shared/edit-history.js"></script>
 <link rel="stylesheet" href="./assets/css/hmi-design.css?v=4714">
 <script src="./assets/js/hmi-design.js?v=412b"></script>
-<style>#hmiPlanBadge::after{content:' · 4.7.14'}</style>
+<link rel="stylesheet" href="./assets/css/split-view.css">
+<script defer src="./assets/js/split-view.js"></script>
+<style>#hmiPlanBadge::after{content:' · 4.8.0'}</style>
 </body>
 </html>

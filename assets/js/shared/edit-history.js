@@ -84,6 +84,7 @@
   window.EditorHistory={record,schedule,step,refresh,status,reset};
   if(!ladder) window.addEventListener('simuplc-editor-mode-changed',()=>requestAnimationFrame(refresh));
   window.addEventListener('keydown',e=>{
+    if(!ladder&&document.body.dataset.splitFocus==='hmi')return;
     if(!ladder&&!document.body.matches('.mode-fbd,.mode-ladder')) return;
     if(!(e.ctrlKey||e.metaKey)||e.target.closest?.('input,textarea,select,[contenteditable]')) return;
     const key=e.key.toLowerCase();
