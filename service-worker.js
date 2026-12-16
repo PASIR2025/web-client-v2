@@ -1,6 +1,17 @@
-// WebClient PC · HMI 4.8.2
-const CACHE_NAME = 'simuplc-web-hmi-4.8.2';
+// WebClient PC · HMI 4.9.0
+const CACHE_NAME = 'simuplc-web-hmi-4.9.0';
 const CONTROL_SHELL = [
+  "./assets/logo/am4.png",
+  "./assets/logo/aq.png",
+  "./assets/logo/cpu8.png",
+  "./assets/logo/cpu8hv.png",
+  "./assets/logo/cpu9.png",
+  "./assets/logo/cpu9hv.png",
+  "./assets/logo/dm8.png",
+  "./assets/logo/dm8hv.png",
+  "./assets/logo/dm9.png",
+  "./assets/logo/dm9hv.png",
+  "./assets/logo/power.svg",
   "./assets/js/split-view.js",
   "./assets/css/split-view.css",
   "./docs/audio/motor-continuo.mp3",
@@ -14,7 +25,7 @@ const CONTROL_SHELL = [
   "./",
   "./index.html",
   "./control.html",
-  "./control.html?v=25.12-audio4713",
+  "./control.html?v=49-logo",
   "./ladder_mobile_compact.html",
   "./ladder_mobile_compact.html?v=25.3",
   "./assets/css/edit-tools.css",

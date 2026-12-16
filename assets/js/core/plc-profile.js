@@ -20,7 +20,7 @@
       description: 'Direccionamiento digital por byte.bit.'
     }),
     logo8: Object.freeze({
-      id: 'logo8', label: 'Siemens LOGO! 8', short: 'I1 / Q1', addressMode: 'sequential', mcu: null, recommendedBoard: null,
+      id: 'logo8', label: 'Siemens LOGO! 8 / 9', short: 'I1 / Q1', addressMode: 'sequential', mcu: null, recommendedBoard: null,
       description: 'Direccionamiento secuencial LOGO!.'
     }),
     arduino_plc: Object.freeze({
