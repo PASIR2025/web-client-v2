@@ -3884,7 +3884,7 @@ body.mode-control #editorSelectBtn{display:none!important}
 </div>
 
 <div id="controlHost" aria-hidden="true">
-  <iframe id="controlFrame" title="Circuito de Control" src="control.html?v=492-logo"></iframe>
+  <iframe id="controlFrame" title="Circuito de Control" src="control.html?v=493-logo"></iframe>
 </div>
 
 <!-- Editor HMI V1: diseño y operación de una plantilla de arranque/parada -->
@@ -3919,7 +3919,7 @@ body.mode-control #editorSelectBtn{display:none!important}
 <div class="hmi-connection-badge offline" id="hmiConnectionBadge"><span></span> Simulación detenida</div>
 </div>
 <div id="hmiTools" hidden>
-<strong>Área de trabajo · HMI 4.9.2</strong>
+<strong>Área de trabajo · HMI 4.9.3</strong>
 <label style="grid-template-columns:auto 1fr;align-items:center;padding:8px 0;cursor:pointer"><input type="checkbox" autocomplete="off" style="width:20px;height:20px;accent-color:#0aa688" id="hmiSound"> Sonido · Control y HMI</label>
 <label>Perfil de sonido<select id="hmiSoundMode"></select></label>
 <label>Tema de todos los editores<select id="hmiTheme"></select></label>
@@ -5173,7 +5173,7 @@ function _createNodeImpl(type,x,y){
     div.addEventListener('touchend',(e)=>{ const now=e.timeStamp||Date.now(); if(now-analogLastTap<350) openAnalog(e); analogLastTap=now; });
     try{ window.SimuPLCFBDAnalog && window.SimuPLCFBDAnalog.configureNewNode(node); }catch(e){}
   }
-  try{ if(node.type==='input'){ if(!node.el.dataset.inputMode) node.el.dataset.inputMode='momentary-no'; if(window.attachInputModeBehavior) window.attachInputModeBehavior(node, true);} }catch(e){}
+  try{ if(node.type==='input'){ if(!node.el.dataset.inputMode) node.el.dataset.inputMode='toggle-no'; if(window.attachInputModeBehavior) window.attachInputModeBehavior(node, true);} }catch(e){}
 
   if(node.output && type!=='split_range'){ node.output.style.top='50%'; node.output.style.transform='translateY(-50%)'; }
   if(type==='split_range'){outputs.forEach(function(out){out.style.transform='translateY(-50%)';});}
@@ -7659,6 +7659,8 @@ document.addEventListener('DOMContentLoaded', ()=>{
       if (el.__im_tcancel){ el.removeEventListener('touchcancel', el.__im_tcancel); el.__im_tcancel=null; }
 
       function setActive(v){
+        if(el.dataset.inputMode && el.dataset.inputMode!==mode)return;
+        node.value=v?1:0;
         if(v){ el.classList.add('active'); }
         else { el.classList.remove('active'); }
       }
@@ -7718,7 +7720,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
         arr.forEach(n=>{
           if (n && n.type==='input'){
             const el = n.el;
-            if (el && !el.dataset.inputMode) el.dataset.inputMode = 'momentary-no';
+            if (el && !el.dataset.inputMode) el.dataset.inputMode = 'toggle-no';
             window.attachInputModeBehavior(n, true);
           }
         });
@@ -23704,6 +23706,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script src="./assets/js/hmi-design.js?v=412b"></script>
 <link rel="stylesheet" href="./assets/css/split-view.css">
 <script defer src="./assets/js/split-view.js"></script>
-<style>#hmiPlanBadge::after{content:' · 4.9.2'}</style>
+<style>#hmiPlanBadge::after{content:' · 4.9.3'}</style>
 </body>
 </html>

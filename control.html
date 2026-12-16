@@ -975,7 +975,15 @@ body.editor-theme-dark .motor-indicator-edge{stroke:#102737}
 
 <style id="simuplc-v4-motor-wire-layer-fix">
 /* V4: cables por encima de los objetos; el hit SVG permite seleccionar y mover segmentos. */
-#wires{z-index:36!important;pointer-events:none!important}
+#wires{z-index:46!important;pointer-events:none!important}
+@media (any-pointer:coarse){
+  body:not(.simulating) #wires .wire-hit{stroke-width:30px!important}
+}
+.simulating #wires .wire-hit{pointer-events:none!important}
+.device.dragging{will-change:translate}
+#viewport>.snap-line{position:absolute;pointer-events:none;z-index:50;will-change:transform}
+#viewport>.snap-x{top:0;bottom:0;border-left:1px dashed var(--focus-blue,#219dcc)}
+#viewport>.snap-y{left:0;right:0;border-top:1px dashed var(--focus-blue,#219dcc)}
 #wires .wire-hit,#wires .wire-handle{pointer-events:stroke}
 #wires .wire-handle{pointer-events:all}
 /* Los bornes siguen accesibles cuando no hay un cable exactamente sobre ellos. */
@@ -4469,7 +4477,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
       (c.inputs||[]).forEach(tag=>{const on=!!(visualPowered&&e.inputs&&e.inputs[tag]),s=mk('span','logo-io-item'+(on?' on':''));s.innerHTML='<b>'+tag+'</b><i class="logo-io-box"></i>';grid.appendChild(s);});
       (c.outputs||[]).forEach(tag=>{const on=!!(visualPowered&&e.q&&e.q[tag]),s=mk('span','logo-io-item'+(on?' on':''));s.innerHTML='<b>'+tag+'</b><i class="logo-io-box"></i>';grid.appendChild(s);});
       disp.appendChild(grid);face.appendChild(disp);n.appendChild(face);
-      if(!isSimu){paintLogoDisplay(e,n);disp.style.pointerEvents='auto';disp.style.zIndex='40';disp.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();});disp.addEventListener('click',ev=>{if(state.mode!=='simulate'||ev.target.closest('[data-logo-nav]'))return;ev.preventDefault();ev.stopPropagation();const pages=logoDisplayPages(e);e.logoDisplayPage=((Number(e.logoDisplayPage)||0)+1)%Math.max(1,pages.length);paintLogoDisplay(e,n);persist();});}
+      if(!isSimu){paintLogoDisplay(e,n);disp.style.pointerEvents='auto';disp.style.zIndex='40';disp.addEventListener('pointerdown',ev=>{if(state.mode==='simulate'){ev.preventDefault();ev.stopPropagation();}});disp.addEventListener('click',ev=>{if(state.mode!=='simulate'||ev.target.closest('[data-logo-nav]'))return;ev.preventDefault();ev.stopPropagation();const pages=logoDisplayPages(e);e.logoDisplayPage=((Number(e.logoDisplayPage)||0)+1)%Math.max(1,pages.length);paintLogoDisplay(e,n);persist();});}
       (c.outputs||[]).forEach(qName=>{const qa=terms.find(t=>t.kind==='q'&&t.q===qName&&t.side==='a'),qb=terms.find(t=>t.kind==='q'&&t.q===qName&&t.side==='b');if(!qa||!qb)return;const b=mk('div','plc-qbox'+(e.q&&e.q[qName]&&e.powered?' on':'')+(!e.powered?' disabled':''));b.style.left=((qa.x+qb.x)/2)+'px';b.style.bottom='2px';b.style.width=Math.max(28,Math.abs(qb.x-qa.x)+12)+'px';b.style.height='24px';b.style.opacity='0';b.dataset.q=qName;b.addEventListener('pointerdown',ev=>ev.stopPropagation());b.addEventListener('click',ev=>{ev.stopPropagation();if(state.mode!=='simulate')return;if(!e.powered){toast(isSimu?'SimuPLC sin alimentación: conecta + a + y − a GND':'PLC sin alimentación: conecta +24 V a L+ y 0 V a M');return;}if(runtime.linked){toast('Salida '+qName+' controlada por '+(runtime.source==='fbd'?'FBD':'KOP'));return;}e.q=e.q||blankControllerQ(e);e.q[qName]=!e.q[qName];solve();refreshSimulationIfChanged();persist();});n.appendChild(b);});
       terms.forEach(t=>n.appendChild(renderTerm(e,t)));return;
     }n.classList.toggle('powered',!!e.powered);const face=mk('div','plc-face');face.appendChild(mk('div','plc-strip in','ALIMENTACIÓN / ENTRADAS'));face.appendChild(mk('div','plc-strip out','SALIDAS RELÉ · CONTACTO SECO'));const title=mk('div','plc-title');title.innerHTML='<b>'+c.title+'</b><span>'+c.subtitle+'</span>';face.appendChild(title);const ps=mk('div','plc-power-state');ps.appendChild(mk('i','plc-power-led'));ps.appendChild(mk('span','',e.powered?'POWER ON':'POWER OFF'));face.appendChild(ps);terms.filter(t=>t.kind==='input').forEach(t=>{const led=mk('i','plc-input-led'+(e.inputs&&e.inputs[t.address]?' on':''));led.style.left=t.x+'px';face.appendChild(led);});const outs=Array.isArray(c.outputs)?c.outputs:[];outs.forEach((qName,i)=>{const qa=terms.find(t=>t.kind==='q'&&t.q===qName&&t.side==='a');if(!qa)return;const x=qa.x+16,b=mk('div','plc-qbox'+(e.q&&e.q[qName]&&e.powered?' on':'')+(!e.powered?' disabled':''));b.style.left=x+'px';b.dataset.q=qName;b.innerHTML='<b>'+qName+'</b><div class="relay"><i class="blade"></i></div>';b.addEventListener('pointerdown',ev=>ev.stopPropagation());b.addEventListener('click',ev=>{ev.stopPropagation();if(state.mode!=='simulate')return;if(!e.powered){toast('PLC sin alimentación: conecta +24 V a L+ y 0 V a M');return;}if(runtime.linked){toast('Salida '+qName+' controlada por '+(runtime.source==='fbd'?'FBD':'KOP'));return;}e.q=e.q||blankControllerQ(e);e.q[qName]=!e.q[qName];solve();refreshSimulationIfChanged();persist();});face.appendChild(b);});n.appendChild(face);terms.forEach(t=>n.appendChild(renderTerm(e,t)));}
@@ -4793,7 +4801,10 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     a=normalizeEndpoint(a);b=normalizeEndpoint(b);if(!a||!b||a.kind!=='term'||b.kind!=='term'||a.e!==b.e)return false;
     const e=state.elements.find(x=>String(x.id)===a.e),p=e&&part(e.type);if(!e||!p||p.special!=='controller')return false;
     const ta=termDef(e,a.t),tb=termDef(e,b.t);if(!ta||!tb)return false;
-    /* Puentes permitidos dentro del mismo PLC:
+    // LOGO! relay dry contacts may be fed from either supply terminal.
+    const feed=t=>t.kind==='power-source'||t.kind==='power-return';
+    if(e.type==='plc_logo8'&&((feed(ta)&&tb.kind==='q')||(feed(tb)&&ta.kind==='q')))return true;
+    /* Otros puentes permitidos dentro del mismo PLC:
        - entrada con entrada (fila superior)
        - borne 1 con borne 1 de salidas de relé (fila inferior).
        L+↔M, 1↔2 y cualquier otra combinación siguen bloqueados. */
@@ -4814,7 +4825,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     const a=normalizeEndpoint(state.pending),b=normalizeEndpoint(target);
     if(!a||!b||endpointEq(a,b)){cancelPending();return;}
     /* Regla eléctrica del editor: nunca crear un puente externo entre dos bornes
-       pertenecientes al mismo elemento. El PLC admite únicamente puentes I↔I y borne 1↔borne 1. */
+       pertenecientes al mismo elemento. Se exceptúan los puentes autorizados por modelo. */
     if(sameElementTerminalConnection(a,b)){
       cancelPendingSilent();render();toast('No se puede unir esos dos bornes del mismo elemento');return;
     }
@@ -5344,6 +5355,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     path.style.setProperty('--lit',color);
   }
   function renderWires(){
+    hideGuides();
     // Retain the matching SVG prefix while editing. At the first mismatch rebuild
     // the suffix, including any old simulation halos, handles and junctions.
     let nextWire=d.wires.firstChild;
@@ -7420,14 +7432,21 @@ function renderTechnicalDataBadge(n,e,p){if(!n||!e||!p||electricalLevel==='basic
     const touch=ev?.pointerType==='touch'||(!ev&&matchMedia('(pointer:coarse)').matches);
     return (touch?(innerWidth<600?12:9):6)/state.zoom;
   }
+  // Keep guide invalidation outside the large zoomed SVG.
+  const snapLines={};
+  function hideGuides(){
+    for(const line of Object.values(snapLines))line.hidden=true;
+  }
   function guide(axis,value){
     if(!wirePreference('alignmentGuides'))return;
-    const line=document.createElementNS('http://www.w3.org/2000/svg','line');
-    line.setAttribute('class','alignment-guide');
-    line.setAttribute(axis+'1',value);
-    line.setAttribute(axis+'2',value);
-    line.setAttribute(axis==='x'?'y2':'x2',axis==='x'?H:W);
-    d.wires.appendChild(line);
+    let line=snapLines[axis];
+    if(!line){
+      line=snapLines[axis]=mk('div','snap-line snap-'+axis);
+      d.viewport.appendChild(line);
+    }
+    const x=axis==='x',offset=Math.round((x?state.panX:state.panY)+value*state.zoom);
+    line.style.transform=(x?'translateX(':'translateY(')+offset+'px)';
+    line.hidden=false;
   }
   function alignmentReferences(e){
     const local=partTerms(e).map(t=>localTermPoint(e,t));
@@ -7612,14 +7631,15 @@ function renderTechnicalDataBadge(n,e,p){if(!n||!e||!p||electricalLevel==='basic
     const pt=worldPoint(ev.clientX,ev.clientY);
     const pos=elementSnapPosition(dr.e,pt.x-dr.dx,pt.y-dr.dy,ev);
     if(dr.moved&&dr.e.x===pos.x&&dr.e.y===pos.y)return;
+    dr.origin??={x:dr.e.x,y:dr.e.y};
     dr.e.x=pos.x;dr.e.y=pos.y;dr.moved=true;
-    dr.node.style.left=pos.x+'px';dr.node.style.top=pos.y+'px';
+    dr.node.style.translate=(pos.x-dr.origin.x)+'px '+(pos.y-dr.origin.y)+'px';
     dr.attached??=state.wires.filter(w=>endpointTouchesElement(w.a,dr.e.id)||endpointTouchesElement(w.b,dr.e.id));
     for(const w of dr.attached){
       const nodes=wireNodes.get(w),route=nodes&&routeForWire(w);
       if(route){nodes.p.setAttribute('d',route.path);nodes.h.setAttribute('d',route.path);}
     }
-    d.wires.querySelectorAll('.alignment-guide').forEach(n=>n.remove());
+    hideGuides();
     if(pos.guideX!=null)guide('x',pos.guideX);
     if(pos.guideY!=null)guide('y',pos.guideY);
   }
@@ -7634,6 +7654,8 @@ function renderTechnicalDataBadge(n,e,p){if(!n||!e||!p||electricalLevel==='basic
     const dr=state.drag;
     if(!dr||dr.pointer!==ev.pointerId)return;
     if(dr.frame){cancelAnimationFrame(dr.frame);paintDrag(dr);}
+    dr.node.style.translate='';
+    dr.node.style.left=dr.e.x+'px';dr.node.style.top=dr.e.y+'px';
     dr.node.classList.remove('dragging');
     cancelElementLongPress(ev.pointerId);
     if(dr.e.type==='pe_independent')associateIndependentPe(dr.e,true);
@@ -7641,7 +7663,8 @@ function renderTechnicalDataBadge(n,e,p){if(!n||!e||!p||electricalLevel==='basic
 
     state.drag=null;
     persist();
-    if(controllerPart(dr.e)&&dr.node.isConnected){
+    if(dr.e.type!=='pe_independent'&&dr.node.isConnected){
+      invalidateSolveTopologyCache();
       if(before!==dr.e.logoGeneration||wasCoupled!==dr.e.coupled){
         dr.node.remove();renderElement(dr.e);
       }
@@ -7649,6 +7672,54 @@ function renderTechnicalDataBadge(n,e,p){if(!n||!e||!p||electricalLevel==='basic
       renderSelectionOnly();
     }else render();
   }
+  // Capture both touches before device, terminal or wire handlers consume them.
+  const canvasTouches=new Map();
+  let pinch=null;
+  function captureTouch(ev){
+    if(ev.pointerType!=='touch')return;
+    const id=ev.pointerId,down=ev.type==='pointerdown',move=ev.type==='pointermove';
+    if(!down&&!canvasTouches.has(id))return;
+    if(down||move)canvasTouches.set(id,{x:ev.clientX,y:ev.clientY});
+    else canvasTouches.delete(id);
+    if(!pinch&&down&&canvasTouches.size===2){
+      cancelElementLongPress();
+      const dr=state.drag;
+      if(dr){
+        cancelAnimationFrame(dr.frame);
+        dr.node.classList.remove('dragging');
+        if(dr.origin){
+          dr.node.style.translate='';
+          Object.assign(dr.e,dr.origin);
+          dr.node.style.left=dr.e.x+'px';dr.node.style.top=dr.e.y+'px';
+          renderWires();
+        }
+        state.drag=null;
+      }
+      if(state.wireDrag)finishWireDrag({pointerId:state.wireDrag.pointer,type:'pointercancel'});
+      if(state.groupDrag)finishGroupDrag({pointerId:state.groupDrag.pointer});
+      state.groupBoxDrag=null;
+      if(d.groupSelectionBox)d.groupSelectionBox.style.display='none';
+      state.termDragCandidate=null;state.panDrag=null;state.pointers.clear();
+      d.viewport.classList.remove('panning');
+      const [a,b]=canvasTouches.values(),r=d.viewport.getBoundingClientRect();
+      pinch={zoom:state.zoom,dist:Math.max(1,Math.hypot(b.x-a.x,b.y-a.y)),left:r.left,top:r.top,
+        x:(a.x+b.x)/2-r.left-state.panX,y:(a.y+b.y)/2-r.top-state.panY};
+      state.gesture=pinch;
+    }
+    if(!pinch)return;
+    if(!down&&!move)releaseMomentaryPointer(id,true);
+    ev.stopImmediatePropagation();ev.preventDefault();
+    if(down)for(const key of canvasTouches.keys())try{d.viewport.setPointerCapture(key);}catch(_){}
+    if(move&&canvasTouches.size===2){
+      const [a,b]=canvasTouches.values();
+      state.zoom=clamp(pinch.zoom*Math.hypot(b.x-a.x,b.y-a.y)/pinch.dist,.3,2.5);
+      state.panX=(a.x+b.x)/2-pinch.left-pinch.x*state.zoom/pinch.zoom;
+      state.panY=(a.y+b.y)/2-pinch.top-pinch.y*state.zoom/pinch.zoom;
+      applyCamera();
+    }
+    if(!canvasTouches.size){pinch=null;state.gesture=null;persist();}
+  }
+  for(const event of ['pointermove','pointerup','pointercancel'])window.addEventListener(event,captureTouch,true);
   function viewportDown(ev){
     if(state.groupSelectMode&&state.mode==='design'&&!ev.target.closest('.device,.wire-hit,.term,.wire-handle,.wire-add-handle,.junction-hit,#properties,#toolbar,.control-free-text')){beginGroupBox(ev);return;}
     if(state.placing&&state.mode==='design'&&!ev.target.closest('.device,.wire-hit,.term,#properties,#toolbar')){
@@ -7660,7 +7731,6 @@ function renderTechnicalDataBadge(n,e,p){if(!n||!e||!p||electricalLevel==='basic
     if(ev.pointerType==='touch'){
       state.pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
       if(state.pointers.size===1){state.panDrag={pointer:ev.pointerId,x:ev.clientX,y:ev.clientY,px:state.panX,py:state.panY,touch:true};d.viewport.classList.add('panning');if(!state.pending)clearSelection();try{d.viewport.setPointerCapture(ev.pointerId);}catch(_){};}
-      else if(state.pointers.size===2){state.panDrag=null;d.viewport.classList.remove('panning');const a=[...state.pointers.values()],dx=a[1].x-a[0].x,dy=a[1].y-a[0].y,mid={x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2};state.gesture={dist:Math.hypot(dx,dy),zoom:state.zoom,mid};}
       ev.preventDefault();return;
     }
     if(ev.button===0||ev.button===1){state.panDrag={pointer:ev.pointerId,x:ev.clientX,y:ev.clientY,px:state.panX,py:state.panY};d.viewport.classList.add('panning');try{d.viewport.setPointerCapture(ev.pointerId);}catch(_){};if(!state.pending)clearSelection();}
@@ -7668,7 +7738,7 @@ function renderTechnicalDataBadge(n,e,p){if(!n||!e||!p||electricalLevel==='basic
   function viewportMove(ev){
     const pan=state.panDrag;
     if(pan?.pointer===ev.pointerId&&Math.hypot(ev.clientX-pan.x,ev.clientY-pan.y)>=6)pan.moved=true;
-    if(moveGroupBox(ev))return;if(moveGroupDrag(ev))return;if(maybeStartSelectedTermDrag(ev)){if(state.drag)moveDrag(ev);return;}if(moveWireDrag(ev))return;if(ev.pointerType==='touch'&&state.pointers.has(ev.pointerId)){state.pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});if(state.pointers.size===2&&state.gesture){const a=[...state.pointers.values()],dx=a[1].x-a[0].x,dy=a[1].y-a[0].y,dist=Math.hypot(dx,dy),mid={x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2};zoomAt(mid.x,mid.y,state.gesture.zoom*Math.pow(dist/state.gesture.dist,1.65));return;}}if(state.drag){moveDrag(ev);return;}const p=state.panDrag;if(p&&p.pointer===ev.pointerId){state.panX=p.px+(ev.clientX-p.x);state.panY=p.py+(ev.clientY-p.y);applyCamera();}}
+    if(moveGroupBox(ev))return;if(moveGroupDrag(ev))return;if(maybeStartSelectedTermDrag(ev)){if(state.drag)moveDrag(ev);return;}if(moveWireDrag(ev))return;if(state.drag){moveDrag(ev);return;}const p=state.panDrag;if(p&&p.pointer===ev.pointerId){state.panX=p.px+(ev.clientX-p.x);state.panY=p.py+(ev.clientY-p.y);applyCamera();}}
   function viewportUp(ev){/* Liberación prioritaria de pulsadores momentáneos. Funciona incluso si el SVG/elemento fue redibujado durante pointerdown. */releaseMomentaryPointer(ev.pointerId,true);if(finishGroupBox(ev))return;if(finishGroupDrag(ev))return;finishSelectedTermDragCandidate(ev);if(finishWireDrag(ev))return;if(state.pointers.has(ev.pointerId)){state.pointers.delete(ev.pointerId);if(state.pointers.size<2)state.gesture=null;}if(state.drag)endDrag(ev);if(state.panDrag&&state.panDrag.pointer===ev.pointerId){
       if(state.pending&&!state.panDrag.moved&&ev.type==='pointerup'&&ev.button===0&&
          Math.hypot(ev.clientX-state.panDrag.x,ev.clientY-state.panDrag.y)<6)cancelPending();
@@ -8159,7 +8229,7 @@ if(propertiesPanel&&!propertiesPanel.__simuplcApplyStateV1){
   };
   propertiesPanel.addEventListener('input',onPropEdit,true);
   propertiesPanel.addEventListener('change',onPropEdit,true);
-}d.viewport.addEventListener('wheel',wheel,{passive:false});d.viewport.addEventListener('pointerdown',viewportDown);d.viewport.addEventListener('pointermove',viewportMove);d.viewport.addEventListener('pointerup',viewportUp);d.viewport.addEventListener('pointercancel',viewportUp);d.viewport.addEventListener('click',viewportClick);document.addEventListener('pointerup',globalMomentaryRelease,true);document.addEventListener('pointercancel',globalMomentaryRelease,true);window.addEventListener('pointerup',globalMomentaryRelease,true);window.addEventListener('pointercancel',globalMomentaryRelease,true);d.viewport.addEventListener('lostpointercapture',globalMomentaryRelease);document.addEventListener('touchend',globalMomentaryRelease,{capture:true,passive:true});document.addEventListener('touchcancel',globalMomentaryRelease,{capture:true,passive:true});window.addEventListener('touchend',globalMomentaryRelease,{capture:true,passive:true});window.addEventListener('touchcancel',globalMomentaryRelease,{capture:true,passive:true});window.addEventListener('blur',()=>releaseAllMomentaries(true));document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseAllMomentaries(true);});document.addEventListener('keydown',ev=>{const typing=/INPUT|TEXTAREA/.test(document.activeElement&&document.activeElement.tagName);if((ev.ctrlKey||ev.metaKey)&&!typing){if(ev.key.toLowerCase()==='z'){ev.preventDefault();if(ev.shiftKey)redo();else undo();return;}if(ev.key.toLowerCase()==='y'){ev.preventDefault();redo();return;}}if((ev.key==='Delete'||ev.key==='Backspace')&&!typing){ev.preventDefault();remove();}if(ev.key==='Escape'){$('layoutMenu').hidden=true;if(!state.placing&&librarySession)hideLibrary();cancelPendingSilent();cancelPlace();setGroupMode(false);clearGroupSelection(false);closeControlTextModal();closeSaveControlModal();toggleSaveMenu(false);render();}});window.addEventListener('resize',()=>{if(innerWidth<=760){document.body.classList.add('library-hidden');document.body.classList.remove('library-open');}});window.addEventListener('storage',ev=>{if(!ev||ev.key==='logicsoft_full_v1')syncPremiumState();});window.addEventListener('focus',()=>syncPremiumState());document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncPremiumState();});}
+}d.viewport.addEventListener('wheel',wheel,{passive:false});d.viewport.addEventListener('pointerdown',captureTouch,true);d.viewport.addEventListener('pointerdown',viewportDown);d.viewport.addEventListener('pointermove',viewportMove);d.viewport.addEventListener('pointerup',viewportUp);d.viewport.addEventListener('pointercancel',viewportUp);d.viewport.addEventListener('click',viewportClick);document.addEventListener('pointerup',globalMomentaryRelease,true);document.addEventListener('pointercancel',globalMomentaryRelease,true);window.addEventListener('pointerup',globalMomentaryRelease,true);window.addEventListener('pointercancel',globalMomentaryRelease,true);d.viewport.addEventListener('lostpointercapture',globalMomentaryRelease);document.addEventListener('touchend',globalMomentaryRelease,{capture:true,passive:true});document.addEventListener('touchcancel',globalMomentaryRelease,{capture:true,passive:true});window.addEventListener('touchend',globalMomentaryRelease,{capture:true,passive:true});window.addEventListener('touchcancel',globalMomentaryRelease,{capture:true,passive:true});window.addEventListener('blur',()=>releaseAllMomentaries(true));document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseAllMomentaries(true);});document.addEventListener('keydown',ev=>{const typing=/INPUT|TEXTAREA/.test(document.activeElement&&document.activeElement.tagName);if((ev.ctrlKey||ev.metaKey)&&!typing){if(ev.key.toLowerCase()==='z'){ev.preventDefault();if(ev.shiftKey)redo();else undo();return;}if(ev.key.toLowerCase()==='y'){ev.preventDefault();redo();return;}}if((ev.key==='Delete'||ev.key==='Backspace')&&!typing){ev.preventDefault();remove();}if(ev.key==='Escape'){$('layoutMenu').hidden=true;if(!state.placing&&librarySession)hideLibrary();cancelPendingSilent();cancelPlace();setGroupMode(false);clearGroupSelection(false);closeControlTextModal();closeSaveControlModal();toggleSaveMenu(false);render();}});window.addEventListener('resize',()=>{if(innerWidth<=760){document.body.classList.add('library-hidden');document.body.classList.remove('library-open');}});window.addEventListener('storage',ev=>{if(!ev||ev.key==='logicsoft_full_v1')syncPremiumState();});window.addEventListener('focus',()=>syncPremiumState());document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncPremiumState();});}
   function init(){
     initWireTools();
     $('restoreWireRoute').onclick=restoreWireRoute;
