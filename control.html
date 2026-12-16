@@ -4052,6 +4052,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
   }
   function terminalLabelsEditable(p){return !!(p&&Array.isArray(p.terms)&&p.terms.length&&(p.contact||p.changeoverAux||Array.isArray(p.selectorPositions)));}
   function terminalDisplayLabel(e,t){
+    if(e?.type==='plc_logo8'&&t?.kind==='q')return t.side==='a'?'1':'2';
     const map=e&&e.termLabels&&typeof e.termLabels==='object'?e.termLabels:null,key=String(t&&t.id!=null?t.id:'');
     if(map&&Object.prototype.hasOwnProperty.call(map,key)){const v=String(map[key]??'').trim();if(v)return v;}
     return String(t&&t.label!=null?t.label:key);
