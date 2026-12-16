@@ -150,6 +150,7 @@ body.library-hidden #library{width:0;flex-basis:0;border-right:0;box-shadow:none
 .device.plc-logo-svg.powered{box-shadow:none}
 .plc-logo-svg-face{position:absolute;inset:0;pointer-events:none}
 .plc-logo-svg-face>img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block}
+.plc-logo-svg-face.legacy-expansion>img{height:calc(100% * 180 / 330);transform-origin:top center;transform:scaleY(1.83333333)}
 .plc-logo-display{position:absolute;left:5%;top:25%;width:55%;height:50%;display:grid;grid-template-rows:auto 1fr;background:rgba(184,198,174,.70);border:1px solid rgba(32,49,37,.42);overflow:hidden;padding:4px 6px;font-family:Consolas,monospace;color:#18271d}
 .plc-logo-display .logo-disp-head{font-size:9px;font-weight:900;display:flex;justify-content:space-between;gap:6px}
 .plc-logo-display .logo-disp-grid{display:grid;grid-template-columns:repeat(4,1fr);align-content:center;gap:3px 5px;font-size:9px;font-weight:900}
@@ -2219,18 +2220,27 @@ body.solid-earth #paper #wires .wire:is(.protective-earth,.pe-live){stroke-dasha
 <script defer src="./assets/js/core/editor-themes.js"></script>
 <style>
 .device.logo-power .symbol-stage>img{filter:none!important}
-.device.logo49.logo-module{background:linear-gradient(90deg,#495469,#8792a6 20%,#4c5566 25% 75%,#8792a6 80%,#495469)!important;border-radius:6px}
-.device.logo49.logo-module .plc-logo-svg-face{left:25%!important;right:25%!important;width:50%!important}
-.device.logo49.logo-module .logo-exp-coupler{--coupler-x:35%;--coupler-w:16%;--coupler-y:18%;--coupler-h:8%}
-.logo-model-mark{position:absolute;left:10%;top:8%;writing-mode:vertical-rl;color:white;font:bold 16px Arial;letter-spacing:1px}
-.logo-model-mark.right{left:auto;right:10%}
 .device.logo49 .plc-logo-svg-face img{width:100%!important;height:100%!important;object-fit:fill!important}
 .device.logo49 .plc-logo-display{left:4.8%!important;top:37.5%!important;width:44%!important;height:31.6%!important;box-sizing:border-box}
-.device.logo49.gen9 .plc-logo-display{left:10%!important;top:29%!important;width:73%!important;height:40%!important;background:#192c35;color:#c9faff}
+.device.logo49.gen9 .plc-logo-display{left:9.3%!important;top:29.8%!important;width:73.9%!important;height:42%!important;
+  clip-path:polygon(0 0,37% 0,39% 3.4%,61% 3.4%,63% 0,100% 0,100% 100%,0 100%);
+  padding:10px 8px 6px;background:#192c35;color:#c9faff}
 .device.logo49.gen9.powered .plc-logo-display{color:#86ffe6;background:#12323c}
 .device.logo49 .logo-disp-head{font-size:9px}
+.device.logo49 .logo-disp-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 2px;justify-items:center}
+.device.logo49 .logo-io-item{justify-content:center;gap:3px;font:700 11px/1 monospace}
+.device.logo49 .logo-io-box{flex:none;width:12px;height:12px}
+.device.logo49.gen9 .logo-io-item{gap:5px;font-size:14px}
+.device.logo49.gen9 .logo-io-box{width:15px;height:15px}
+.device.logo49.gen9 .logo-disp-grid{row-gap:12px}
+.device.logo49 .logo-disp-grid.numeric{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:3px}
+.device.logo49 .logo-disp-grid.numeric .logo-io-item{font-size:10px}
+.device.logo49 .logo-disp-grid.numeric .logo-io-box{width:9px;height:9px}
 .device.logo49 .logo-exp-coupler{--coupler-x:21%;--coupler-y:18%;--coupler-w:27%;--coupler-h:8%;cursor:pointer;pointer-events:auto;z-index:42}
 .device.logo49 .logo49-status,.logo-power-data{position:absolute;left:8%;width:84%;top:50%;background:#233444;color:white;text-align:center;font:bold 15px/1.6 Arial;border-radius:6px;pointer-events:none}
+.device.logo49.logo-module .logo49-status{font-size:12px;line-height:1.55;padding:4px 0}
+.device.logo49.logo-module .logo49-status:before{display:block;content:'STOP'}
+.device.logo49.logo-module.powered .logo49-status:before{content:'RUN'}
 .device.logo49.powered .logo49-status{color:#65ffc6}
 .logo49-status:before{content:'STOP · '}
 .powered .logo49-status:before{content:'RUN · '}
@@ -2785,12 +2795,12 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     {group:'PLC / CONTROLADORES',type:'plc_logo8',name:'LOGO! 8 · CPU',tag:'LOGO1',label:'PLC LOGO',cls:'plc plc-logo-svg',special:'controller',powerText:'LOGO',img:'cpu8',size:{w:mm(300),h:mm(330)},controller:{title:'PLC LOGO',subtitle:'24 VDC',inputs:['I1','I2','I3','I4','I5','I6','I7','I8'],outputs:['Q1','Q2','Q3','Q4']}},
     {group:'PLC / CONTROLADORES',type:'plc_logo9',name:'LOGO! 9 · CPU',tag:'LOGO1',label:'PLC LOGO',cls:'plc plc-logo-svg',special:'controller',powerText:'LOGO',img:'cpu9',size:{w:mm(300),h:mm(330)},controller:{title:'PLC LOGO',subtitle:'24 VDC',inputs:['I1','I2','I3','I4','I5','I6','I7','I8'],outputs:['Q1','Q2','Q3','Q4']}},
 
-    {group:'PLC / CONTROLADORES',type:'logo_dm16',name:'LOGO! DM16 · 8 DI / 8 DO',tag:'DM16-1',label:'LOGO! DM16',cls:'plc plc-logo-svg logo-expansion',special:'controller',expansion:true,powerText:'DM16',img:'LOGO! DM16.svg',size:{w:mm(365),h:mm(180)},controller:{title:'LOGO! DM16',subtitle:'24 VDC · 8 DI / 8 DO',inputs:['I9','I10','I11','I12','I13','I14','I15','I16'],outputs:['Q5','Q6','Q7','Q8','Q9','Q10','Q11','Q12']}},
-    {group:'PLC / CONTROLADORES',type:'logo_dm8',name:'LOGO! DM8 · 4 DI / 4 DO',tag:'DM8-1',label:'LOGO! DM8',cls:'plc plc-logo-svg logo-expansion',special:'controller',expansion:true,powerText:'DM8',img:'dm8',size:{w:mm(300),h:mm(330)},controller:{title:'LOGO! DM8',subtitle:'24 VDC · 4 DI / 4 DO',inputs:['I9','I10','I11','I12'],outputs:['Q5','Q6','Q7','Q8']}},
-    {group:'PLC / CONTROLADORES',type:'logo_am2',name:'LOGO! AM2 · 2 AI',tag:'AM2-1',label:'LOGO! AM2',cls:'plc plc-logo-svg logo-am2',special:'controller',analogExpansion:true,powerText:'AM2',img:'LOGO! AM2.svg',size:{w:mm(130),h:mm(180)},internalBridges:[['L+','L+2'],['M','M2P'],['PE1','PE2'],['PE1','PE3'],['PE1','PE4']],controller:{title:'LOGO! AM2',subtitle:'12/24 VDC · 2 AI',inputs:[],outputs:[]}},
-    {group:'PLC / CONTROLADORES',type:'logo_am2_rtd',name:'LOGO! AM2 RTD · 2 AI RTD',tag:'AM2RTD-1',label:'LOGO! AM2 RTD',cls:'plc plc-logo-svg logo-am2 logo-am2-rtd',special:'controller',analogExpansion:true,powerText:'AM2 RTD',img:'LOGO! AM2 RTD.svg',size:{w:mm(130),h:mm(180)},internalBridges:[['L+','L+2'],['M','M2P'],['PE1','PE2'],['PE1','PE3'],['PE1','PE4']],controller:{title:'LOGO! AM2 RTD',subtitle:'12/24 VDC · 2 AI RTD',inputs:[],outputs:[]}},
-    {group:'PLC / CONTROLADORES',type:'logo_am2_aq',name:'LOGO! AM2 AQ · 2 AO',tag:'AM2AQ-1',label:'LOGO! AM2 AQ',cls:'plc plc-logo-svg logo-am2 logo-am2-aq',special:'controller',analogOutputExpansion:true,powerText:'AM2 AQ',img:'aq',size:{w:mm(300),h:mm(330)},internalBridges:[['L+','L+2'],['M','M2P'],['PE1','PE2'],['PE1','PE3'],['PE1','PE4']],controller:{title:'LOGO! AM2 AQ',subtitle:'12/24 VDC · 2 AO',inputs:[],outputs:[]}},
-    {group:'PLC / CONTROLADORES',type:'logo_am4',name:'LOGO! AM4 · AI/AQ',tag:'AM4-1',label:'LOGO! AM4',cls:'plc plc-logo-svg logo-am2',special:'controller',analogExpansion:true,analogOutputExpansion:true,img:'am4',size:{w:mm(300),h:mm(330)},internalBridges:[['L+','L+2'],['M','M2P']],controller:{title:'LOGO! AM4 AI/AQ',inputs:[],outputs:[]}},
+    {group:'PLC / CONTROLADORES',type:'logo_dm16',name:'LOGO! DM16 · 8 DI / 8 DO',tag:'DM16-1',label:'LOGO! DM16',cls:'plc plc-logo-svg logo-expansion',special:'controller',expansion:true,powerText:'DM16',img:'LOGO! DM16.svg',size:{w:mm(365),h:mm(330)},controller:{title:'LOGO! DM16',subtitle:'24 VDC · 8 DI / 8 DO',inputs:['I9','I10','I11','I12','I13','I14','I15','I16'],outputs:['Q5','Q6','Q7','Q8','Q9','Q10','Q11','Q12']}},
+    {group:'PLC / CONTROLADORES',type:'logo_dm8',name:'LOGO! DM8 · 4 DI / 4 DO',tag:'DM8-1',label:'LOGO! DM8',cls:'plc plc-logo-svg logo-expansion',special:'controller',expansion:true,powerText:'DM8',img:'dm8',size:{w:mm(150),h:mm(330)},controller:{title:'LOGO! DM8',subtitle:'24 VDC · 4 DI / 4 DO',inputs:['I9','I10','I11','I12'],outputs:['Q5','Q6','Q7','Q8']}},
+    {group:'PLC / CONTROLADORES',type:'logo_am2',name:'LOGO! AM2 · 2 AI',tag:'AM2-1',label:'LOGO! AM2',cls:'plc plc-logo-svg logo-am2',special:'controller',analogExpansion:true,powerText:'AM2',img:'LOGO! AM2.svg',size:{w:mm(130),h:mm(330)},internalBridges:[['L+','L+2'],['M','M2P'],['PE1','PE2'],['PE1','PE3'],['PE1','PE4']],controller:{title:'LOGO! AM2',subtitle:'12/24 VDC · 2 AI',inputs:[],outputs:[]}},
+    {group:'PLC / CONTROLADORES',type:'logo_am2_rtd',name:'LOGO! AM2 RTD · 2 AI RTD',tag:'AM2RTD-1',label:'LOGO! AM2 RTD',cls:'plc plc-logo-svg logo-am2 logo-am2-rtd',special:'controller',analogExpansion:true,powerText:'AM2 RTD',img:'LOGO! AM2 RTD.svg',size:{w:mm(130),h:mm(330)},internalBridges:[['L+','L+2'],['M','M2P'],['PE1','PE2'],['PE1','PE3'],['PE1','PE4']],controller:{title:'LOGO! AM2 RTD',subtitle:'12/24 VDC · 2 AI RTD',inputs:[],outputs:[]}},
+    {group:'PLC / CONTROLADORES',type:'logo_am2_aq',name:'LOGO! AM2 AQ · 2 AO',tag:'AM2AQ-1',label:'LOGO! AM2 AQ',cls:'plc plc-logo-svg logo-am2 logo-am2-aq',special:'controller',analogOutputExpansion:true,powerText:'AM2 AQ',img:'aq',size:{w:mm(150),h:mm(330)},internalBridges:[['L+','L+2'],['M','M2P'],['PE1','PE2'],['PE1','PE3'],['PE1','PE4']],controller:{title:'LOGO! AM2 AQ',subtitle:'12/24 VDC · 2 AO',inputs:[],outputs:[]}},
+    {group:'PLC / CONTROLADORES',type:'logo_am4',name:'LOGO! AM4 · AI/AQ',tag:'AM4-1',label:'LOGO! AM4',cls:'plc plc-logo-svg logo-am2',special:'controller',analogExpansion:true,analogOutputExpansion:true,img:'am4',size:{w:mm(150),h:mm(330)},internalBridges:[['L+','L+2'],['M','M2P']],controller:{title:'LOGO! AM4 AI/AQ',inputs:[],outputs:[]}},
     {group:'PLC / CONTROLADORES',type:'logo_power',name:'LOGO! POWER · Fuente didáctica',tag:'PS1',label:'LOGO! POWER',cls:'transformer-device logo-power',img:'logoPower',transformer1pDc:true,size:{w:mm(300),h:mm(330)},terms:[{id:'1',label:'L',x:mm(25),y:0},{id:'2',label:'N',x:mm(75),y:0},{id:'PE',label:'PE',protectiveEarth:true,x:mm(275),y:0},{id:'3',label:'+',x:mm(25),y:mm(330)},{id:'4',label:'−',x:mm(75),y:mm(330)}]},
     
     {group:'PLC / CONTROLADORES',type:'plc_s71200',name:'Siemens S7-1200',tag:'S7-1200',label:'S7-1200',cls:'plc',special:'controller',powerText:'S7',size:{w:690,h:260},controller:{title:'SIEMENS S7-1200',subtitle:'24 VDC · CPU de entrenamiento',inputs:['I0.0','I0.1','I0.2','I0.3','I0.4','I0.5','I0.6','I0.7'],outputs:['Q0.0','Q0.1','Q0.2','Q0.3']}},
@@ -3024,7 +3034,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     const map=logoMaps[key], terms=[];
     function pin(name,id,kind,extra={}){
       const [x,y]=map[name];
-      terms.push({id,x:(key.startsWith('cpu')?x:.25+x*.5)*e.w,y:y*e.h,label:name,kind,...extra});
+      terms.push({id,x:x*e.w,y:y*e.h,label:name,kind,...extra});
     }
     const high=highLogo(e);
     if(key==='aq'||key==='am4'){
@@ -3085,14 +3095,10 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
       e.coupled=!e.coupled;solve();publishControllerInputs(true);publishControllerAnalogInputs(true);refreshSimulationIfChanged(true);
     };
     n.appendChild(sw);
-    const name=mk('div','logo-model-mark');
-    name.textContent=e.type==='logo_dm8'?'DM8 · LOGO! '+(+e.logoGeneration===9?9:8):e.type==='logo_am4'?'AM4 · AI/AQ':'AM2 · AQ';
-    const ref=mk('div','logo-model-mark right');
-    ref.textContent=highLogo(e)?'115/230 V AC/DC':'12/24 V DC';
-    n.append(name,ref);
     const labels=terms.filter(t=>t.address||t.analogAddress&&t.kind!=='analog-common'&&t.kind!=='analog-output-common').map(t=>t.address||t.analogAddress);
     const status=mk('div','logo49-status');
-    status.textContent=labels.join(' · ')+' '+controllerOutputs(e).join(' · ');
+    status.textContent=labels.join(' · ');
+    if(controllerOutputs(e).length)status.append(document.createElement('br'),controllerOutputs(e).join(' · '));
     n.appendChild(status);
     terms.forEach(t=>n.appendChild(renderTerm(e,t)));
   }
@@ -3109,7 +3115,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
       const kinds=['analog-output-voltage','analog-output-common','analog-output-current','analog-output-voltage','analog-output-common','analog-output-current'];
       const ci=[0,0,0,1,1,1];
       labels.forEach((label,i)=>out.push({id:'AQ'+i,x:mm(xs[i]),y:h,label,kind:kinds[i],analogAddress:ch[ci[i]].aq,channel:ch[ci[i]].n}));
-      [25,45,85,105].forEach((x,i)=>out.push({id:'PE'+(i+1),x:mm(x),y:mm(145),label:'PE',kind:'pe',protectiveEarth:true}));
+      [25,45,85,105].forEach((x,i)=>out.push({id:'PE'+(i+1),x:mm(x),y:h*145/180,label:'PE',kind:'pe',protectiveEarth:true}));
       return out;
     }
     if(p&&p.type==='logo_am2_rtd'){
@@ -3133,7 +3139,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
       }));
 
       [25,45,85,105].forEach((x,i)=>out.push({
-        id:'PE'+(i+1),x:mm(x),y:mm(145),label:'PE',kind:'pe',protectiveEarth:true
+        id:'PE'+(i+1),x:mm(x),y:h*145/180,label:'PE',kind:'pe',protectiveEarth:true
       }));
       return out;
     }
@@ -3163,7 +3169,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
       /* Bornes PE según coordenadas suministradas:
          X 25/45/85/105 mm · Y 145 mm. */
       [25,45,85,105].forEach((x,i)=>out.push({
-        id:'PE'+(i+1),x:mm(x),y:mm(145),label:'PE',kind:'pe',protectiveEarth:true
+        id:'PE'+(i+1),x:mm(x),y:h*145/180,label:'PE',kind:'pe',protectiveEarth:true
       }));
       return out;
     }
@@ -3490,7 +3496,8 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     return {elements:clean,wires:cleanW,junctions:cleanJ};
   }
 
-  function buildLibrary(){d.libraryScroll.innerHTML='';let g='';PARTS.forEach(p=>{if(p.group!==g){g=p.group;d.libraryScroll.appendChild(mk('div','lib-group',g));}const b=mk('button','part-btn');b.dataset.type=p.type;const locked=isPremiumLibraryType(p.type)&&!timerFeatureEnabled();if(locked)b.classList.add('pro-locked');else if(isPremiumLibraryType(p.type))b.classList.add('pro-enabled');const ic=mk('span','part-icon'+(p.power?' power-icon':''));if(p.img){const im=new Image();im.src=SVG[p.img];im.alt='';ic.appendChild(im);}else ic.textContent=p.powerText||'PLC';b.appendChild(ic);const logoName={plc_logo8:'LOGO! 8',plc_logo9:'LOGO! 9',logo_dm8:'DM8',logo_am2_aq:'AM2 AQ',logo_am4:'AM4',logo_power:'POWER'}[p.type];
+  function buildLibrary(){d.libraryScroll.innerHTML='';let g='';PARTS.forEach(p=>{if(p.type==='logo_power')return; // Legacy projects only.
+    if(p.group!==g){g=p.group;d.libraryScroll.appendChild(mk('div','lib-group',g));}const b=mk('button','part-btn');b.dataset.type=p.type;const locked=isPremiumLibraryType(p.type)&&!timerFeatureEnabled();if(locked)b.classList.add('pro-locked');else if(isPremiumLibraryType(p.type))b.classList.add('pro-enabled');const ic=mk('span','part-icon'+(p.power?' power-icon':''));if(p.img){const im=new Image();im.src=SVG[p.img];im.alt='';ic.appendChild(im);}else ic.textContent=p.powerText||'PLC';b.appendChild(ic);const logoName={plc_logo8:'LOGO! 8',plc_logo9:'LOGO! 9',logo_dm8:'DM8',logo_am2_aq:'AM2 AQ',logo_am4:'AM4'}[p.type];
     if(logoName)b.appendChild(mk('span','part-ref',logoName));
     if(p.group==='ALIMENTACIÓN'){const ref=mk('span','part-ref',defaultSupplyLibraryLabel(p));b.appendChild(ref);}b.title=locked?(p.name+' · PRO'):p.name;b.setAttribute('aria-label',p.name+(locked?' · PRO':''));b.setAttribute('aria-disabled',locked?'true':'false');b.addEventListener('click',()=>{if(isPremiumLibraryType(p.type)&&!timerFeatureEnabled()){requestPremiumUpgrade(p.type);return;}beginPlace(p.type);});d.libraryScroll.appendChild(b);});}
   let librarySession=false;
@@ -3805,7 +3812,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
         n.classList.toggle('powered',!!e.powered);
         if(p.expansion){const sw=n.querySelector('.logo-exp-coupler'),led=n.querySelector('.logo-exp-run-led');if(sw){sw.classList.toggle('on',!!e.coupled);sw.title=e.coupled?'Módulo acoplado al LOGO!':'Módulo desacoplado';}if(led)led.classList.toggle('on',!!e.powered);}if(p.analogExpansion||p.analogOutputExpansion){const sw=n.querySelector('.logo-exp-coupler'),led=n.querySelector('.logo-am2-run-led');if(sw){sw.classList.toggle('on',!!e.coupled);sw.title=e.coupled?'Módulo AM2 acoplado al LOGO!':'Módulo AM2 desacoplado';}if(led)led.classList.toggle('on',!!e.powered);}
         if(p.type==='plc_logo8')paintLogoDisplay(e,n);else{const head=n.querySelector('.logo-disp-head span:last-child');if(head){const tx=e.powered?'RUN':'STOP';if(head.textContent!==tx)head.textContent=tx;}}
-        const cfg=controllerConfig(e)||{inputs:[],outputs:[]},items=n.querySelectorAll('.logo-io-item');let ix=0;(cfg.inputs||[]).forEach(tag=>{const q=items[ix++];if(q)q.classList.toggle('on',!!(e.powered&&e.inputs&&e.inputs[tag]));});(cfg.outputs||[]).forEach(tag=>{const q=items[ix++];if(q)q.classList.toggle('on',!!(e.powered&&e.q&&e.q[tag]));});
+        const cfg=controllerConfig(e)||{inputs:[],outputs:[]},items=p.type==='plc_logo8'?[]:n.querySelectorAll('.logo-io-item');let ix=0;(cfg.inputs||[]).forEach(tag=>{const q=items[ix++];if(q)q.classList.toggle('on',!!(e.powered&&e.inputs&&e.inputs[tag]));});(cfg.outputs||[]).forEach(tag=>{const q=items[ix++];if(q)q.classList.toggle('on',!!(e.powered&&e.q&&e.q[tag]));});
         n.querySelectorAll('.plc-qbox').forEach(q=>{const tag=q.dataset.q;q.classList.toggle('on',!!(e.powered&&e.q&&e.q[tag]));q.classList.toggle('disabled',!e.powered);});
         const led=n.querySelector('.plc-power-led');if(led){const sp=led.nextElementSibling;if(sp){const tx=e.powered?'POWER ON':'POWER OFF';if(sp.textContent!==tx)sp.textContent=tx;}}
         const inLeds=n.querySelectorAll('.plc-input-led');(cfg.inputs||[]).forEach((tag,i)=>{if(inLeds[i])inLeds[i].classList.toggle('on',!!(e.inputs&&e.inputs[tag]));});
@@ -4095,7 +4102,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     if(!base||!node)return;const disp=node.querySelector('.plc-logo-display');if(!disp)return;const pages=logoDisplayPages(base),idx=((Number(base.logoDisplayPage)||0)%Math.max(1,pages.length)+Math.max(1,pages.length))%Math.max(1,pages.length),page=pages[idx]||{title:'BASE',items:[]};base.logoDisplayPage=idx;
     const paintSig=JSON.stringify({p:!!base.powered,i:idx,n:pages.length,x:page.items.map(it=>[it.tag,!!it.on])});if(disp.dataset.paintSig===paintSig)return;disp.dataset.paintSig=paintSig;
     const head=disp.querySelector('.logo-disp-head');if(head){head.innerHTML='<span>LOGO! · '+page.title+'</span><span>'+(base.powered?'RUN':'STOP')+' <small class="logo-disp-page">'+(idx+1)+'/'+pages.length+'</small><span class="logo-disp-nav"><button type="button" data-logo-nav="prev">◀</button><button type="button" data-logo-nav="next">▶</button></span></span>';head.querySelectorAll('[data-logo-nav]').forEach(btn=>{btn.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();});btn.addEventListener('click',ev=>{ev.preventDefault();ev.stopPropagation();const dir=btn.dataset.logoNav==='prev'?-1:1,pgs=logoDisplayPages(base);base.logoDisplayPage=((Number(base.logoDisplayPage)||0)+dir+pgs.length)%Math.max(1,pgs.length);paintLogoDisplay(base,node);persist();});});}
-    const grid=disp.querySelector('.logo-disp-grid');if(grid){grid.innerHTML='';page.items.slice(0,16).forEach(it=>{const sp=mk('span','logo-io-item'+(it.on?' on':''));sp.innerHTML='<b>'+it.tag+'</b><i class="logo-io-box"></i>';grid.appendChild(sp);});}
+    const grid=disp.querySelector('.logo-disp-grid');if(grid){grid.classList.toggle('numeric',page.title==='ANALOG');grid.innerHTML='';page.items.slice(0,16).forEach(it=>{const sp=mk('span','logo-io-item'+(it.on?' on':''));sp.innerHTML='<b>'+it.tag+'</b><i class="logo-io-box"></i>';grid.appendChild(sp);});}
   }
   function wireKind(w){if(state.mode!=='simulate'||!state._src||!state._ret)return '';const a=endpointKey(w.a),b=endpointKey(w.b);if(state._vfdIntPlus&&(state._vfdIntPlus.has(a)||state._vfdIntPlus.has(b)))return 'live';if(state._vfdIntMinus&&(state._vfdIntMinus.has(a)||state._vfdIntMinus.has(b)))return 'return-live';if(state._transformerSrc&&(state._transformerSrc.has(a)||state._transformerSrc.has(b)))return 'live';if(state._transformerRet&&(state._transformerRet.has(a)||state._transformerRet.has(b)))return 'return-live';if(state._pe&&(state._pe.has(a)||state._pe.has(b)))return 'pe-live';const src=state._src.has(a)||state._src.has(b),ret=state._ret.has(a)||state._ret.has(b);if(src&&!ret)return 'live';if(ret&&!src)return 'return-live';if(src)return 'live';if(ret)return 'return-live';return '';}
   function wireVisualPhase(w){
@@ -4319,8 +4326,8 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
       const xs=[15,35,55,75,95,115];
       labels.forEach((txt,i)=>{const a=mk('span','logo-am2-inner-address',txt);a.style.left=mm(xs[i])+'px';n.appendChild(a);});
       const sw=mk('div','logo-exp-coupler'+(e.coupled?' on':'')+(state.mode!=='simulate'?' disabled':''));
-      sw.style.setProperty('--coupler-x',mm(15)+'px');sw.style.setProperty('--coupler-y',mm(30)+'px');
-      sw.style.setProperty('--coupler-w',mm(30)+'px');sw.style.setProperty('--coupler-h',mm(18)+'px');
+      sw.style.setProperty('--coupler-x',mm(15)+'px');sw.style.setProperty('--coupler-y',(e.h*30/180)+'px');
+      sw.style.setProperty('--coupler-w',mm(30)+'px');sw.style.setProperty('--coupler-h',(e.h*18/180)+'px');
       sw.title=e.coupled?'Módulo AM2 AQ acoplado al LOGO!':'Módulo AM2 AQ desacoplado';
       sw.addEventListener('pointerdown',ev=>ev.stopPropagation());
       sw.addEventListener('click',ev=>{
@@ -4331,14 +4338,14 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
       });
       n.appendChild(sw);
       const led=mk('i','logo-am2-run-led'+(e.powered?' on':''));
-      led.style.setProperty('--led-x',mm(30)+'px');led.style.setProperty('--led-y',mm(90)+'px');
-      led.style.setProperty('--led-w',mm(10)+'px');led.style.setProperty('--led-h',mm(10)+'px');
+      led.style.setProperty('--led-x',mm(30)+'px');led.style.setProperty('--led-y',(e.h*90/180)+'px');
+      led.style.setProperty('--led-w',mm(10)+'px');led.style.setProperty('--led-h',(e.h*10/180)+'px');
       n.appendChild(led);
       terms.forEach(t=>n.appendChild(renderTerm(e,t)));
       return;
     }
     if(p&&p.type==='logo_am2_rtd'){
-      const face=mk('div','plc-logo-svg-face'),im=new Image();
+      const face=mk('div','plc-logo-svg-face legacy-expansion'),im=new Image();
       im.src=SVG[p.img]||'';im.alt=p.name||'LOGO! AM2 RTD';face.appendChild(im);n.appendChild(face);
 
       const ch=logoAM2Addressing(e);
@@ -4355,9 +4362,9 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
 
       const sw=mk('div','logo-exp-coupler'+(e.coupled?' on':'')+(state.mode!=='simulate'?' disabled':''));
       sw.style.setProperty('--coupler-x',mm(15)+'px');
-      sw.style.setProperty('--coupler-y',mm(30)+'px');
+      sw.style.setProperty('--coupler-y',(e.h*30/180)+'px');
       sw.style.setProperty('--coupler-w',mm(30)+'px');
-      sw.style.setProperty('--coupler-h',mm(18)+'px');
+      sw.style.setProperty('--coupler-h',(e.h*18/180)+'px');
       sw.title=e.coupled?'Módulo AM2 RTD acoplado al LOGO!':'Módulo AM2 RTD desacoplado';
       sw.addEventListener('pointerdown',ev=>ev.stopPropagation());
       sw.addEventListener('click',ev=>{
@@ -4370,16 +4377,16 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
 
       const led=mk('i','logo-am2-run-led'+(e.powered?' on':''));
       led.style.setProperty('--led-x',mm(30)+'px');
-      led.style.setProperty('--led-y',mm(90)+'px');
+      led.style.setProperty('--led-y',(e.h*90/180)+'px');
       led.style.setProperty('--led-w',mm(10)+'px');
-      led.style.setProperty('--led-h',mm(10)+'px');
+      led.style.setProperty('--led-h',(e.h*10/180)+'px');
       n.appendChild(led);
 
       terms.forEach(t=>n.appendChild(renderTerm(e,t)));
       return;
     }
     if(p&&p.type==='logo_am2'){
-      const face=mk('div','plc-logo-svg-face'),im=new Image();
+      const face=mk('div','plc-logo-svg-face legacy-expansion'),im=new Image();
       im.src=SVG[p.img]||'';im.alt=p.name||'LOGO! AM2';face.appendChild(im);n.appendChild(face);
 
       /* Texto interno, blanco y delgado, alineado con cada borne analógico. */
@@ -4394,8 +4401,8 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
 
       /* Switch de acoplamiento: área vectorial exacta del SVG, 30x18 mm @ X15 Y30. */
       const sw=mk('div','logo-exp-coupler'+(e.coupled?' on':'')+(state.mode!=='simulate'?' disabled':''));
-      sw.style.setProperty('--coupler-x',mm(15)+'px');sw.style.setProperty('--coupler-y',mm(30)+'px');
-      sw.style.setProperty('--coupler-w',mm(30)+'px');sw.style.setProperty('--coupler-h',mm(18)+'px');
+      sw.style.setProperty('--coupler-x',mm(15)+'px');sw.style.setProperty('--coupler-y',(e.h*30/180)+'px');
+      sw.style.setProperty('--coupler-w',mm(30)+'px');sw.style.setProperty('--coupler-h',(e.h*18/180)+'px');
       sw.title=e.coupled?'Módulo AM2 acoplado al LOGO!':'Módulo AM2 desacoplado';
       sw.addEventListener('pointerdown',ev=>ev.stopPropagation());
       sw.addEventListener('click',ev=>{
@@ -4408,15 +4415,15 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
 
       /* LED RUN: 10x10 mm según coordenadas corregidas @ X30 Y90. */
       const led=mk('i','logo-am2-run-led'+(e.powered?' on':''));
-      led.style.setProperty('--led-x',mm(30)+'px');led.style.setProperty('--led-y',mm(90)+'px');
-      led.style.setProperty('--led-w',mm(10)+'px');led.style.setProperty('--led-h',mm(10)+'px');
+      led.style.setProperty('--led-x',mm(30)+'px');led.style.setProperty('--led-y',(e.h*90/180)+'px');
+      led.style.setProperty('--led-w',mm(10)+'px');led.style.setProperty('--led-h',(e.h*10/180)+'px');
       n.appendChild(led);
 
       terms.forEach(t=>n.appendChild(renderTerm(e,t)));
       return;
     }
     if(p&&(p.type==='logo_dm16'||p.type==='logo_dm8')){
-      const face=mk('div','plc-logo-svg-face'),im=new Image();im.src=SVG[p.img]||'';im.alt=p.name||'LOGO expansion';face.appendChild(im);n.appendChild(face);
+      const face=mk('div','plc-logo-svg-face legacy-expansion'),im=new Image();im.src=SVG[p.img]||'';im.alt=p.name||'LOGO expansion';face.appendChild(im);n.appendChild(face);
 
       /* Direcciones internas dinámicas.
          Entradas: exactamente alineadas con cada borne y 2.5 px dentro.
@@ -4438,15 +4445,15 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
       });
 
       const sw=mk('div','logo-exp-coupler'+(e.coupled?' on':'')+(state.mode!=='simulate'?' disabled':''));
-      sw.style.setProperty('--coupler-x',mm(15)+'px');sw.style.setProperty('--coupler-y',mm(30)+'px');
-      sw.style.setProperty('--coupler-w',mm(30)+'px');sw.style.setProperty('--coupler-h',mm(18)+'px');
+      sw.style.setProperty('--coupler-x',mm(15)+'px');sw.style.setProperty('--coupler-y',(e.h*30/180)+'px');
+      sw.style.setProperty('--coupler-w',mm(30)+'px');sw.style.setProperty('--coupler-h',(e.h*18/180)+'px');
       sw.title=e.coupled?'Módulo acoplado al LOGO!':'Módulo desacoplado';
       sw.addEventListener('pointerdown',ev=>ev.stopPropagation());
       sw.addEventListener('click',ev=>{ev.stopPropagation();if(state.mode!=='simulate'){toast('Activa SIMULACIÓN para accionar el acoplamiento');return;}e.coupled=!e.coupled;solve();publishControllerAnalogInputs(true);publishHmiControlState(true);refreshSimulationIfChanged(true);persist();render();toast(e.coupled?'Módulo acoplado':'Módulo desacoplado');});
       n.appendChild(sw);
       const led=mk('i','logo-exp-run-led'+(e.powered?' on':''));
-      led.style.setProperty('--led-x',mm(55)+'px');led.style.setProperty('--led-y',mm(112)+'px');
-      led.style.setProperty('--led-w',mm(10)+'px');led.style.setProperty('--led-h',mm(10)+'px');n.appendChild(led);
+      led.style.setProperty('--led-x',mm(55)+'px');led.style.setProperty('--led-y',(e.h*112/180)+'px');
+      led.style.setProperty('--led-w',mm(10)+'px');led.style.setProperty('--led-h',(e.h*10/180)+'px');n.appendChild(led);
       controllerOutputs(e).forEach(qName=>{const qa=terms.find(t=>t.kind==='q'&&t.q===qName&&t.side==='a'),qb=terms.find(t=>t.kind==='q'&&t.q===qName&&t.side==='b');if(!qa||!qb)return;const b=mk('div','plc-qbox'+(e.q&&e.q[qName]&&e.powered?' on':'')+(!e.powered?' disabled':''));b.style.left=((qa.x+qb.x)/2)+'px';b.style.bottom='2px';b.style.width=Math.max(28,Math.abs(qb.x-qa.x)+12)+'px';b.style.height='24px';b.style.opacity='0';b.dataset.q=qName;b.addEventListener('pointerdown',ev=>ev.stopPropagation());b.addEventListener('click',ev=>{ev.stopPropagation();if(state.mode!=='simulate')return;if(!e.powered){toast('Módulo sin RUN: revisa L+, M y el switch de acoplamiento');return;}if(runtime.linked){toast('Salida '+qName+' controlada por '+(runtime.source==='fbd'?'FBD':'KOP'));return;}e.q=e.q||blankControllerQ(e);e.q[qName]=!e.q[qName];solve();refreshSimulationIfChanged();persist();});n.appendChild(b);});
       terms.forEach(t=>n.appendChild(renderTerm(e,t)));return;
     }
