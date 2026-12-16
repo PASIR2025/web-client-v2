@@ -3062,6 +3062,8 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     }
     // Keep the original internal keys so existing wires survive model changes.
     pin(high?'L':'L+','L+','power-source');pin(high?'N':'M','M','power-return');
+    // Same 30-unit pitch as supply_ln and supply_dc. Retain both endpoint IDs.
+    if(e.type==='plc_logo8')terms[0].x=terms[1].x-41;
     controllerInputs(e).forEach((address,i)=>pin('I'+(i+1),'IN'+i,'input',{label:address,address}));
     controllerOutputs(e).forEach((q,i)=>['a','b'].forEach((side,j)=>pin('Q'+(i+1)+'.'+(j+1),'OUT'+i+side,'q',{side,q,label:q+'.'+(j+1)})));
     if(map.PE)pin('PE','PE','pe',{protectiveEarth:true});
@@ -7433,7 +7435,7 @@ function renderTechnicalDataBadge(n,e,p){if(!n||!e||!p||electricalLevel==='basic
     if(wirePreference('terminalMagnet')){
       for(const other of state.elements){
         if(other.id===e.id)continue;
-        for(const t of partTerms(other))targets.push(termPoint(other,t.id));
+        for(const t of partTerms(other)){const pt=localTermPoint(other,t);targets.push({x:other.x+pt.x,y:other.y+pt.y});}
       }
     }
     return {local,targets};
@@ -7600,8 +7602,53 @@ function renderTechnicalDataBadge(n,e,p){if(!n||!e||!p||electricalLevel==='basic
     renderWires();
     return true;
   }
-  function moveDrag(ev){const dr=state.drag;if(!dr||dr.pointer!==ev.pointerId)return;const p=worldPoint(ev.clientX,ev.clientY),s=elementSnapPosition(dr.e,p.x-dr.dx,p.y-dr.dy,ev);dr.e.x=s.x;dr.e.y=s.y;dr.moved=true;if(Math.hypot((Number(ev.clientX)||0)-dr.startClientX,(Number(ev.clientY)||0)-dr.startClientY)>10)cancelElementLongPress(ev.pointerId);dr.node.style.left=dr.e.x+'px';dr.node.style.top=dr.e.y+'px';renderWires();if(s.guideX!=null)guide('x',s.guideX);if(s.guideY!=null)guide('y',s.guideY);}
-  function endDrag(ev){const dr=state.drag;if(!dr||dr.pointer!==ev.pointerId)return;dr.node.classList.remove('dragging');cancelElementLongPress(ev.pointerId);if(part(dr.e.type)&&part(dr.e.type).type==='pe_independent')associateIndependentPe(dr.e,true);state.drag=null;persist();render();}
+  // Only the moving device and its endpoints change during a drag.
+  // Recompute crossings, phase colors and junction artwork on release.
+  function paintDrag(dr){
+    dr.frame=0;
+    if(state.drag!==dr||!dr.pending)return;
+    const ev=dr.pending;
+    dr.pending=null;
+    const pt=worldPoint(ev.clientX,ev.clientY);
+    const pos=elementSnapPosition(dr.e,pt.x-dr.dx,pt.y-dr.dy,ev);
+    if(dr.moved&&dr.e.x===pos.x&&dr.e.y===pos.y)return;
+    dr.e.x=pos.x;dr.e.y=pos.y;dr.moved=true;
+    dr.node.style.left=pos.x+'px';dr.node.style.top=pos.y+'px';
+    dr.attached??=state.wires.filter(w=>endpointTouchesElement(w.a,dr.e.id)||endpointTouchesElement(w.b,dr.e.id));
+    for(const w of dr.attached){
+      const nodes=wireNodes.get(w),route=nodes&&routeForWire(w);
+      if(route){nodes.p.setAttribute('d',route.path);nodes.h.setAttribute('d',route.path);}
+    }
+    d.wires.querySelectorAll('.alignment-guide').forEach(n=>n.remove());
+    if(pos.guideX!=null)guide('x',pos.guideX);
+    if(pos.guideY!=null)guide('y',pos.guideY);
+  }
+  function moveDrag(ev){
+    const dr=state.drag;
+    if(!dr||dr.pointer!==ev.pointerId)return;
+    if(Math.hypot(ev.clientX-dr.startClientX,ev.clientY-dr.startClientY)>10)cancelElementLongPress(ev.pointerId);
+    dr.pending=ev;
+    if(!dr.frame)dr.frame=requestAnimationFrame(()=>paintDrag(dr));
+  }
+  function endDrag(ev){
+    const dr=state.drag;
+    if(!dr||dr.pointer!==ev.pointerId)return;
+    if(dr.frame){cancelAnimationFrame(dr.frame);paintDrag(dr);}
+    dr.node.classList.remove('dragging');
+    cancelElementLongPress(ev.pointerId);
+    if(dr.e.type==='pe_independent')associateIndependentPe(dr.e,true);
+    const before=dr.e.logoGeneration,wasCoupled=dr.e.coupled;
+
+    state.drag=null;
+    persist();
+    if(controllerPart(dr.e)&&dr.node.isConnected){
+      if(before!==dr.e.logoGeneration||wasCoupled!==dr.e.coupled){
+        dr.node.remove();renderElement(dr.e);
+      }
+      if(dr.moved)renderWires();
+      renderSelectionOnly();
+    }else render();
+  }
   function viewportDown(ev){
     if(state.groupSelectMode&&state.mode==='design'&&!ev.target.closest('.device,.wire-hit,.term,.wire-handle,.wire-add-handle,.junction-hit,#properties,#toolbar,.control-free-text')){beginGroupBox(ev);return;}
     if(state.placing&&state.mode==='design'&&!ev.target.closest('.device,.wire-hit,.term,#properties,#toolbar')){

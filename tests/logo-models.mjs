@@ -26,6 +26,11 @@ for(const type of ['plc_logo8','logo_dm8'])for(const logoGeneration of [8,9]){
   assert(!api.logoSupplyOk(e,{voltage:230,kind:'AC'}));
   e.logoVoltage='230';
   const high=api.controllerTerms(e);
+  if(type==='plc_logo8')for(const pins of [low,high]){
+    assert.equal(pins[1].x-pins[0].x,41);
+    assert.equal(pins[0].id,'L+');
+    assert.equal(pins[1].id,'M');
+  }
   assert.deepEqual(high.map(t=>t.id),low.map(t=>t.id));
   assert.equal(high[0].label,'L');
   assert.equal(high[1].label,'N');
