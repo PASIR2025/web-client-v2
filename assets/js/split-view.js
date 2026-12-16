@@ -10,8 +10,23 @@
   bar.id='splitView';bar.hidden=true;bar.ariaLabel='Pantalla dividida';
   const options=Object.entries(names).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('');
   bar.innerHTML='<select aria-label="Primer editor">'+options+'</select><button id="splitPlay">▶ Play</button><select aria-label="Segundo editor">'+options+'</select><button id="splitClose" aria-label="Volver a un editor" title="Volver al editor activo">✕</button>';
-  body.append(bar);
-  const selects=[...bar.querySelectorAll('select')], play=$('splitPlay');
+  bar.insertAdjacentHTML('beforeend',`
+    <label id="splitDirection" title="Distribución"><span aria-hidden="true">↻</span>
+      <select aria-label="Distribución de pantalla">
+        <option value="auto">Automática</option><option value="side">Lateral</option><option value="stack">Apilada</option>
+      </select>
+    </label>
+    <button id="splitUsb" aria-label="Conectar Arduino">🔌</button>
+    <button id="splitSettings" title="Configurar Arduino" aria-label="Configurar Arduino">⚙</button>
+    <button id="splitCompact" title="Modo compacto" aria-label="Modo compacto" aria-pressed="false">▤</button>
+    <button id="splitHide" title="Ocultar herramientas" aria-label="Ocultar herramientas">⌃</button>
+    <button id="splitRestore" title="Mostrar herramientas" aria-label="Mostrar herramientas">⌄</button>`);
+  const divider=document.createElement('div');
+  divider.id='splitDivider';divider.tabIndex=0;divider.setAttribute('role','separator');
+  divider.setAttribute('aria-label','Ajustar tamaño de los editores');
+  divider.setAttribute('aria-valuemin','25');divider.setAttribute('aria-valuemax','75');
+  body.append(bar,divider);
+  const selects=[...bar.querySelectorAll(':scope > select')], play=$('splitPlay');
   let pair=[],focus,owner;
   const plc=()=>control()?.getElementById('programSourceSelect')?.value||'ladder';
   const source=()=>$('hmiProgramSource').value;
@@ -60,15 +75,88 @@
 
     }
     body.dataset.split=pair.join(' ');
-    body.style.setProperty('--fbd-x',pair[0]==='fbd'?'0px':'calc(50% + 2px)');
+    setTools(tools);
     activate(k);
-    requestAnimationFrame(()=>{
-      if(bar.hidden)return;
-      if(pair.includes('fbd'))centerFbd((hosts.fbd.clientWidth-innerWidth)/2);
-      body.style.setProperty('--split-top',(46+$('topbar').offsetHeight)+'px');
-      window.dispatchEvent(new Event('resize'));
-    });
+    resize();
+    requestAnimationFrame(resize);
   }
+  const direction=bar.querySelector('#splitDirection select');
+  const usb=$('splitUsb'), badge=$('hmiIoBadge');
+  usb.onclick=()=>$('hmiIoConnectBtn').click();
+  $("splitSettings").onclick=()=>$("hmiIoSettingsBtn").click();
+  function reflectUsb(){
+    const kind=['connected','connecting','error'].find(k=>badge.classList.contains(k))||'disconnected';
+    if(usb.dataset.status===kind)return;
+    usb.dataset.status=kind;
+    usb.title=({connected:'Desconectar Arduino',connecting:'Conectando Arduino',error:'Error de conexión · Reintentar',disconnected:'Conectar Arduino'})[kind];
+    usb.setAttribute('aria-label',usb.title);
+  }
+  new MutationObserver(reflectUsb).observe(badge,{attributes:true,attributeFilter:['class']});
+  reflectUsb();
+  let tools='normal',ratio=.5,stacked=false,origin=0,span=1,drag=null,tick=0;
+  function setTools(next){
+    tools=next;
+    body.dataset.splitTools=tools;
+    $('splitCompact').setAttribute('aria-pressed',String(tools==='compact'));
+    $('splitCompact').title=tools==='compact'?'Mostrar herramientas':'Modo compacto';
+    usb.hidden=!pair.includes('hmi');
+    for(const k of ['control','ladder']){
+      const root=$(k+'Frame').contentDocument?.documentElement;
+      if(root)root.dataset.tools=tools;
+    }
+    resize();
+  }
+  $('splitCompact').onclick=()=>setTools(tools==='normal'?'compact':'normal');
+  $('splitHide').onclick=()=>setTools('present');
+  $('splitRestore').onclick=()=>setTools('normal');
+  function resize(){
+    if(bar.hidden)return;
+    stacked=direction.value==='auto'?innerHeight>innerWidth:direction.value==='stack';
+    const label=direction.selectedOptions[0].textContent;
+    direction.parentNode.title=label;
+    direction.previousElementSibling.textContent={auto:'↻',stack:'⬒',side:'◧'}[direction.value];
+    body.dataset.axis=stacked?'stack':'side';
+    const head=tools==='present'?0:bar.offsetHeight;
+    body.style.setProperty('--bar-h',head+'px');
+    const top=head+$('topbar').offsetHeight;
+    origin=stacked?top:0;
+    span=(stacked?innerHeight-top:innerWidth)-8;
+    const a=Math.round(span*ratio);
+    const boxes=[[0,top,stacked?innerWidth:a,stacked?a:innerHeight-top],
+      [stacked?0:a+8,stacked?top+a+8:top,stacked?innerWidth:span-a,stacked?span-a:innerHeight-top]];
+    function place(el,box){
+      ['left','top','width','height'].forEach((prop,i)=>el.style.setProperty('--pane-'+prop,box[i]+'px'));
+    }
+    pair.forEach((k,i)=>{
+      place(hosts[k],boxes[i]);
+      if(k==='fbd'){
+        place($('sidebar'),boxes[i]);
+        centerFbd((boxes[i][2]-innerWidth)/2);
+      }
+    });
+    place(divider,stacked?[0,top+a,innerWidth,8]:[a,top,8,innerHeight-top]);
+    divider.setAttribute('aria-orientation',stacked?'horizontal':'vertical');
+    divider.setAttribute('aria-valuenow',Math.round(ratio*100));
+  }
+  function schedule(){
+    if(!tick)tick=requestAnimationFrame(()=>{tick=0;resize()});
+  }
+  direction.onchange=resize;
+  window.addEventListener('resize',schedule);
+  function adjust(value){ratio=Math.max(.25,Math.min(.75,value));schedule()}
+  divider.onpointerdown=e=>{
+    if(e.button!==0||drag!==null)return;
+    drag=e.pointerId;divider.setPointerCapture(drag);
+  };
+  divider.onpointermove=e=>{
+    if(drag===e.pointerId)adjust(((stacked?e.clientY:e.clientX)-origin-4)/span);
+  };
+  divider.onlostpointercapture=()=>{drag=null};
+  divider.ondblclick=()=>adjust(.5);
+  divider.onkeydown=e=>{
+    const delta={ArrowUp:-1,ArrowLeft:-1,ArrowDown:1,ArrowRight:1}[e.key];
+    if(delta){e.preventDefault();adjust(ratio+delta*.05)}
+  };
   function open(){
     const k=mode();
     for(const key of ['inset','width','height'])hosts.control.style.removeProperty(key);
@@ -86,6 +174,8 @@
     bar.hidden=true;
     $('hmiProgramSource').disabled=false;
     if(owner)focus=owner;
+    delete body.dataset.axis;delete body.dataset.splitTools;
+    tools='normal';
     delete body.dataset.split;delete body.dataset.splitFocus;
     for(const host of Object.values(hosts))delete host.dataset.pane;
     window.setSimuPLCEditorMode(focus);
@@ -138,7 +228,13 @@
     if(!doc?.head||doc.getElementById('splitRules'))return;
     const css=doc.createElement('style');css.id='splitRules';
     css.textContent='html.split body #toolbar #controlEditorSelectBtn,html.split body #toolbar #runBtn{display:none!important}';
+    css.textContent+=`
+      html.split[data-tools]:not([data-tools=normal]) body :is(#toolbar,#library,.ladder-library,#toggleLibraryBtn,#ladderPremiumBtn,#ladderTouchZoomUi){display:none!important}
+      html.split[data-tools]:not([data-tools=normal]) body .workspace{grid-template-columns:0 minmax(0,1fr)!important;gap:0!important}
+      html.split[data-tools]:not([data-tools=normal]) body .workspace>:not(.ladder-library){grid-column:2!important}
+    `;
     doc.head.append(css);
+    doc.documentElement.dataset.tools=tools;
     if(k==='control'){
       const select=doc.getElementById('programSourceSelect');
       select?.addEventListener('change',()=>{if(!bar.hidden)sync()});
@@ -149,6 +245,8 @@
   for(const k of ['control','ladder']){
     $(k+'Frame').addEventListener('load',()=>frame(k));frame(k);
   }
-  new MutationObserver(()=>control().documentElement.classList.toggle('split',!bar.hidden)).observe(bar,{attributes:true,attributeFilter:['hidden']});
-  new ResizeObserver(()=>{if(!bar.hidden)body.style.setProperty('--split-top',(46+$('topbar').offsetHeight)+'px')}).observe($('topbar'));
+  new MutationObserver(()=>{
+    for(const k of ['control','ladder'])$(k+'Frame').contentDocument?.documentElement.classList.toggle('split',!bar.hidden);
+  }).observe(bar,{attributes:true,attributeFilter:['hidden']});
+  new ResizeObserver(schedule).observe($('topbar'));
 })();
