@@ -17,7 +17,6 @@
       </select>
     </label>
     <button id="splitUsb" aria-label="Conectar Arduino">🔌</button>
-    <button id="splitSettings" title="Configurar Arduino" aria-label="Configurar Arduino">⚙</button>
     <button id="splitCompact" title="Modo compacto" aria-label="Modo compacto" aria-pressed="false">▤</button>
     <button id="splitHide" title="Ocultar herramientas" aria-label="Ocultar herramientas">⌃</button>
     <button id="splitRestore" title="Mostrar herramientas" aria-label="Mostrar herramientas">⌄</button>`);
@@ -58,6 +57,7 @@
     if(mode()!==program)window.setSimuPLCEditorMode(program);
     for(const [name,host] of Object.entries(hosts))host.setAttribute('aria-hidden',String(!pair.includes(name)));
     sync();
+    schedule();
   }
   // Keep the same world point at the center when FBD loses half its viewport.
   let panOffset=0;
@@ -82,14 +82,64 @@
   }
   const direction=bar.querySelector('#splitDirection select');
   const usb=$('splitUsb'), badge=$('hmiIoBadge');
-  usb.onclick=()=>$('hmiIoConnectBtn').click();
-  $("splitSettings").onclick=()=>$("hmiIoSettingsBtn").click();
+  // Both plug buttons use the same session. Opening settings never toggles the port.
+  const plug=$('hmiIoConnectBtn'), menu=document.createElement('div');
+  menu.id='communicationMenu';
+  menu.hidden=true;
+  menu.innerHTML='<button type="button" id="portAction"></button><button type="button" id="portConfig">⚙ Configurar comunicación</button>';
+  body.append(menu);
+  let anchor;
+  function dismiss(){
+    menu.hidden=true;
+    anchor?.setAttribute('aria-expanded','false');
+  }
+  function communication(ev){
+    const io=window.SimuPLCExternalIO;
+    if(!io)return;
+    if(!menu.hidden){dismiss();return}
+    anchor=ev.currentTarget;
+    const settings=io.getSettings(), active=io.isConnected();
+    if(!active&&(settings.transport==='simulation'||(settings.transport==='websocket'&&!settings.wsUrl))){
+      io.openDialog();return;
+    }
+    const action=$('portAction');
+    action.textContent=active?'Desconectar':'Conectar';
+    action.disabled=!active&&badge.classList.contains('connecting');
+    action.onclick=()=>{
+      dismiss();
+      if(active!==io.isConnected())return;
+      if(active)io.disconnect();
+      else io.connect().catch(()=>io.openDialog());
+    };
+    $('portConfig').onclick=()=>{dismiss();io.openDialog()};
+    menu.hidden=false;
+    anchor.setAttribute('aria-expanded','true');
+    const r=anchor.getBoundingClientRect();
+    menu.style.left=Math.max(6,Math.min(innerWidth-menu.offsetWidth-6,r.right-menu.offsetWidth))+'px';
+    menu.style.top=Math.max(6,Math.min(innerHeight-menu.offsetHeight-6,r.bottom+5))+'px';
+    $('portConfig').focus({preventScroll:true});
+  }
+  for(const button of [usb,plug]){
+    button.setAttribute('aria-expanded','false');
+    button.setAttribute('aria-controls',menu.id);
+    button.onclick=communication;
+  }
+  document.addEventListener('pointerdown',ev=>{
+    if(!menu.hidden&&!menu.contains(ev.target)&&!anchor.contains(ev.target))dismiss();
+  },true);
+  window.addEventListener('blur',dismiss);
+  window.addEventListener('resize',dismiss);
+  document.addEventListener('keydown',ev=>{
+    if(!menu.hidden&&ev.key==='Escape'){dismiss();anchor.focus()}
+  });
   function reflectUsb(){
     const kind=['connected','connecting','error'].find(k=>badge.classList.contains(k))||'disconnected';
     if(usb.dataset.status===kind)return;
     usb.dataset.status=kind;
-    usb.title=({connected:'Desconectar Arduino',connecting:'Conectando Arduino',error:'Error de conexión · Reintentar',disconnected:'Conectar Arduino'})[kind];
-    usb.setAttribute('aria-label',usb.title);
+    for(const button of [usb,plug]){
+      button.title='Comunicación · '+badge.textContent.trim();
+      button.setAttribute('aria-label',button.title);
+    }
   }
   new MutationObserver(reflectUsb).observe(badge,{attributes:true,attributeFilter:['class']});
   reflectUsb();
@@ -117,8 +167,7 @@
     direction.previousElementSibling.textContent={auto:'↻',stack:'⬒',side:'◧'}[direction.value];
     body.dataset.axis=stacked?'stack':'side';
     const head=tools==='present'?0:bar.offsetHeight;
-    body.style.setProperty('--bar-h',head+'px');
-    const top=head+$('topbar').offsetHeight;
+    const top=head;
     origin=stacked?top:0;
     span=(stacked?innerHeight-top:innerWidth)-8;
     const a=Math.round(span*ratio);
@@ -128,6 +177,14 @@
       ['left','top','width','height'].forEach((prop,i)=>el.style.setProperty('--pane-'+prop,box[i]+'px'));
     }
     pair.forEach((k,i)=>{
+      // The shared PLC toolbar follows the active logic pane, including on rotation.
+      if(k===mode()&&(k==='ladder'||k==='fbd')){
+        const toolbar=$('topbar');
+        place(toolbar,boxes[i]);
+        const height=toolbar.offsetHeight;
+        boxes[i][1]+=height;
+        boxes[i][3]=Math.max(0,boxes[i][3]-height);
+      }
       place(hosts[k],boxes[i]);
       if(k==='fbd'){
         place($('sidebar'),boxes[i]);

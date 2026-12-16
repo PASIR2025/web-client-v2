@@ -4,7 +4,7 @@
 #splitView .current{border-color:#46d9ec;background:#14445b}
 #splitView #splitPlay{background:#17d3a4;color:#072922;min-width:78px}
 #splitView #splitPlay.on{background:#c53444;color:white}
-html body[data-split] #topbar{top:var(--bar-h)!important;position:fixed!important}
+html body[data-split] #topbar{top:var(--pane-top)!important;position:fixed!important}
 html body[data-split] :is(#editorSelectBtn,#simulate,#stop,#btnCleanMode,#hmiEditorSelectBtn,#hmiOperateModeBtn,#hmiDesignModeBtn,#hmiStopBtn,#hmiToggleUiBtn,#btnSoporte){display:none!important}
 html body[data-split] :is(#controlHost,#ladderHost,#hmiHost,#canvas)[data-pane]{position:fixed!important;left:var(--pane-left)!important;top:var(--pane-top)!important;right:auto!important;bottom:auto!important;width:var(--pane-width)!important;height:var(--pane-height)!important;max-width:none!important;display:block!important;visibility:visible!important;pointer-events:auto!important;margin:0!important}
 
@@ -16,7 +16,6 @@ html body[data-split] #hmiHost .hmi-editor-toolbar>*{flex-shrink:0}
 html body[data-split] #hmiHost .hmi-program-field{display:flex!important}
 html body[data-split] #hmiHost .hmi-connection-badge{display:none!important}
 @media(max-width:600px){#splitView>*{padding:0 4px;font-size:12px}}
-html body[data-split] #topbar#topbar{top:var(--bar-h)!important}
 html body[data-split] #topbar#topbar :is(#editorSelectBtn,#simulate,#stop,#btnCleanMode),html body[data-split] #btnSoporte#btnSoporte{display:none!important}
 @media(min-width:840px){
   #splitView #splitPlay{display:flex;align-items:center;justify-content:center;gap:10px}
@@ -56,11 +55,45 @@ html body[data-split] #hmiHost #hmiIoDialog:not([hidden]){position:fixed!importa
 }
 html body[data-split] #hmiHost#hmiHost .hmi-editor-toolbar :is(#hmiOperateModeBtn,#hmiStopBtn,#hmiDesignModeBtn,#hmiEditorSelectBtn,.hmi-mode-switch){display:none!important}
 html body[data-split] #splitView #splitUsb[hidden]{display:none!important}
-#splitView #splitSettings{display:none}
-body[data-split~=hmi][data-split-tools=compact] #splitView #splitSettings{display:grid}
 @media(max-width:370px){
  #splitView:not([hidden]){gap:2px;padding:2px}
  #splitView :is(button,label){min-width:26px;padding:0 2px}
  #splitView #splitPlay{min-width:46px;font-size:11px}
  #splitView>select{font-size:11px;appearance:none;text-align:center}
 }
+html body[data-split] #topbar#topbar#topbar{
+  top:var(--pane-top)!important;left:var(--pane-left)!important;right:auto!important;
+  width:var(--pane-width)!important;max-width:var(--pane-width)!important;min-width:0!important;
+  box-sizing:border-box!important;overflow-x:auto!important;flex-wrap:nowrap!important
+}
+#communicationMenu:not([hidden]){
+  position:fixed;z-index:2147483646;display:grid;gap:4px;width:min(244px,94vw);
+  box-sizing:border-box;padding:6px;background:#152637;border:1px solid #496579;
+  border-radius:12px;box-shadow:0 8px 22px #0005
+}
+#communicationMenu button{background:#233f55;color:white;border:0;border-radius:7px;text-align:left;font:600 14px system-ui;padding:10px;cursor:pointer}
+#communicationMenu button:is(:hover,:focus-visible){background:#12688a}
+#communicationMenu button:disabled{opacity:.55}
+html body[data-split] #hmiHost #hmiIoConnectBtn{display:none!important}
+#hmiIoDialog,#hmiIoDialog *{box-sizing:border-box;min-width:0}
+html body #hmiHost #hmiIoDialog{padding:8px!important;max-height:100dvh!important}
+html body #hmiHost #hmiIoDialog .hmi-io-dialog-card{
+  width:min(480px,94vw)!important;max-width:100%!important;min-width:0!important;
+  height:auto!important;max-height:min(570px,88vh,100%)!important;
+  max-height:min(570px,88dvh,100%)!important;overflow:auto!important;
+  overscroll-behavior:contain;padding:0 12px 12px!important;overflow-wrap:anywhere;
+  scrollbar-width:thin;scroll-padding-top:72px
+}
+#hmiIoDialog .hmi-io-dialog-head{position:sticky;top:0;z-index:3;background:#f8fafc;padding:8px 0;align-items:center;margin-bottom:8px}
+#hmiIoDialog .hmi-io-dialog-head strong{font-size:15px}
+#hmiIoDialog .hmi-io-dialog-head small{display:none}
+#hmiIoDialog #hmiIoDialogClose{flex:0 0 34px;height:34px}
+#hmiIoDialog .hmi-io-grid{grid-template-columns:minmax(0,1fr);gap:7px}
+#hmiIoDialog .hmi-io-grid :is(select,input:not([type=checkbox])){width:100%;height:35px;font-size:13px}
+#hmiIoDialog .hmi-io-status-card{margin:8px 0;gap:5px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#hmiIoDialog .hmi-io-status-card div{padding:6px}
+#hmiIoDialog .hmi-io-status-card b{font-size:12px}
+#hmiIoDialog .hmi-io-actions{display:flex;flex-wrap:wrap;gap:6px}
+#hmiIoDialog .hmi-io-actions button{font-size:12px;padding:6px 9px}
+#hmiIoDialog #hmiIoLog{height:88px}
+#hmiIoDialog #hmiIoLog:empty:before{color:#adbed0}
