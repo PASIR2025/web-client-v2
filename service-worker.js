@@ -1,5 +1,5 @@
-// WebClient PC · HMI 4.9.4
-const CACHE_NAME = 'simuplc-web-hmi-4.9.4';
+// WebClient PC · HMI 4.9.5
+const CACHE_NAME = 'simuplc-web-hmi-4.9.5';
 const CONTROL_SHELL = [
   "./assets/logo/am4.png",
   "./assets/logo/aq.png",
@@ -25,7 +25,7 @@ const CONTROL_SHELL = [
   "./",
   "./index.html",
   "./control.html",
-  "./control.html?v=494-logo",
+  "./control.html?v=495-logo",
   "./ladder_mobile_compact.html",
   "./ladder_mobile_compact.html?v=25.3",
   "./assets/css/edit-tools.css",

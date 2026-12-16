@@ -5487,7 +5487,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     }
     selectElement(c.e.id);
     renderSelectionOnly();
-    d.viewport.setPointerCapture(ev.pointerId);
+    c.node.setPointerCapture(ev.pointerId);
     c.started=true;state.suppressTermClickUntil=Date.now()+500;
     cancelPendingSilent();state.selectedWire=null;document.body.classList.remove('properties-open');
     freezeConnectedWireRoutes(c.e.id);
@@ -5684,7 +5684,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
   function finishGroupDrag(ev){const g=state.groupDrag;if(!g||g.pointer!==ev.pointerId)return false;state.groupDrag=null;if(g.moved)persist();
     else if(g.toggle&&ev.type==='pointerup')togglePicked('groupSelected',g.toggle);
     render();return true;}
-  function deviceDown(ev,e,node){if(ev.button!==undefined&&ev.button!==0)return;if(ev.target.closest('.term,.plc-qbox'))return;if(state.mode==='simulate'){operateDown(ev,e,node);return;}if(deviceSelection(ev,e)){ev.stopPropagation();return;}ev.stopPropagation();selectElement(e.id);renderSelectionOnly();freezeConnectedWireRoutes(e.id);const wp=worldPoint(ev.clientX,ev.clientY),ox=e.x,oy=e.y;state.drag={pointer:ev.pointerId,e,node,dx:wp.x-ox,dy:wp.y-oy,moved:false,alignX:false,alignY:false,startClientX:Number(ev.clientX)||0,startClientY:Number(ev.clientY)||0};node.classList.add('dragging');try{d.viewport.setPointerCapture(ev.pointerId);}catch(_){} }
+  function deviceDown(ev,e,node){if(ev.button!==undefined&&ev.button!==0)return;if(ev.target.closest('.term,.plc-qbox'))return;if(state.mode==='simulate'){operateDown(ev,e,node);return;}if(deviceSelection(ev,e)){ev.stopPropagation();return;}ev.stopPropagation();selectElement(e.id);renderSelectionOnly();freezeConnectedWireRoutes(e.id);const wp=worldPoint(ev.clientX,ev.clientY),ox=e.x,oy=e.y;state.drag={pointer:ev.pointerId,e,node,dx:wp.x-ox,dy:wp.y-oy,moved:false,alignX:false,alignY:false,startClientX:Number(ev.clientX)||0,startClientY:Number(ev.clientY)||0};node.classList.add('dragging');try{node.setPointerCapture(ev.pointerId);}catch(_){} }
   function releaseMomentaryPointer(pointerId,doPersist=true){const key=String(pointerId),id=activeMomentaryPointers.get(key);if(!id)return false;activeMomentaryPointers.delete(key);const e=state.elements.find(x=>x.id===id),p=e&&part(e.type);if(!e||!p||p.operator!=='momentary')return false;window.parent.MachineAudio?.click('release');e.active=false;setGroupState(e,false);solve();publishControllerInputs();refreshSimulationIfChanged();publishHmiControlState();if(doPersist)persist();return true;}
   function releaseAllMomentaries(doPersist=true){if(!activeMomentaryPointers.size)return false;const ids=[...new Set(activeMomentaryPointers.values())];activeMomentaryPointers.clear();let changed=false;ids.forEach(id=>{const e=state.elements.find(x=>x.id===id),p=e&&part(e.type);if(e&&p&&p.operator==='momentary'){e.active=false;setGroupState(e,false);changed=true;}});if(changed){solve();publishControllerInputs();refreshSimulationIfChanged();publishHmiControlState();if(doPersist)persist();}return changed;}
   function globalMomentaryRelease(ev){if(ev&&ev.pointerId!=null){if(releaseMomentaryPointer(ev.pointerId,true))return;}if(ev&&/^touch(end|cancel)$/i.test(ev.type||''))releaseAllMomentaries(true);}
